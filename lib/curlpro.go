@@ -259,7 +259,9 @@ func curlpro_free(s *C.char) {
 // 0.38.0: the caller's UDP for QUIC ("udp" asks, a datagram pipe), so
 // "dial": "caller" and HTTP/3 go together; local_address in the ask; an
 // HTTP/3 conn's local address as routed, not the socket's [::].
-const Version = "0.38.0"
+// 0.38.1: a patch, nothing new in the ABI — new profiles, and a profile
+// without a pool answers only the viewport hints its values carry.
+const Version = "0.38.1"
 
 //export curlpro_version
 func curlpro_version() *C.char {

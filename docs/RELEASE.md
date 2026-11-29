@@ -9,7 +9,23 @@ when its registry token is in the secrets ([bindings/README.md](../bindings/READ
 
 The first release was **0.2.0, 5 September 2026**:
 [pypi.org/project/curlpro](https://pypi.org/project/curlpro/). The current one is
-**0.38.0** — a minor, with 0.37's changes in it (0.37 was never released on
+**0.38.1** — a patch: the newest browsers. Captured on the stand:
+`chrome-158-windows` (158.0.8127.88, 157's hello, frames, header sets,
+resources and cache behaviour), `firefox-160-windows` and `firefox-161-windows`
+(159's hello and header sets), `opera-141-windows` (141.0.6089.33 on Chromium
+158: Chrome 158's to the byte) and `brave-1.100-windows` (1.100.59 on Chromium
+158: 1.98's traits, and eight client hints — the viewport's width and height
+added, the legacy `viewport-width` not). Derived: `chrome-159-windows`,
+`-macos` and `-android` on the 158 capture (159 is stable but not yet offered
+to the stand), `edge-158-windows`, `opera-141-macos`; `chrome-158-macos` and
+`-linux` stand on the capture now. A profile without an identity pool answers
+only the viewport hints its values carry (it had added `viewport-width` from
+`sec-ch-viewport-width`). `curlpro capture` stops the browser it ran —
+Firefox re-executes itself on a fresh profile and outlived the run — and keeps
+the parent's header order when the browser sends a header the parent does not.
+Nothing new in the ABI; the default stays `chrome-157-windows`. 355 profiles,
+56 captured.
+Before it, **0.38.0** — a minor, with 0.37's changes in it (0.37 was never released on
 its own): the fifth and sixth lists of a transparent proxy. `alt_svc: false`
 is no unasked-for HTTP/3 at all — an HTTPS record's `alpn=h3` had still led to
 QUIC; an HTTP/3 response's `conn` is as full as a TCP one's, `verified` from
