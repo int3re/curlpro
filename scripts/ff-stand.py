@@ -11,6 +11,7 @@ root: hcapture reads capture/certs-multi.
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import ssl
 import subprocess
@@ -21,8 +22,10 @@ from pathlib import Path
 
 PAGE, PROTO, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 TIMEOUT = int(sys.argv[4]) if len(sys.argv) > 4 else 40
-FIREFOX = r"C:\Program Files\Mozilla Firefox\firefox.exe"
-HCAPTURE = str(Path("hcapture.exe").resolve())  # built at the repo root
+# The installed Firefox, or another build: CURLPRO_FIREFOX names its firefox.exe
+# (an unpacked installer's core/firefox.exe runs as it is).
+FIREFOX = os.environ.get("CURLPRO_FIREFOX", r"C:\Program Files\Mozilla Firefox\firefox.exe")
+HCAPTURE = os.environ.get("CURLPRO_HCAPTURE", str(Path("hcapture.exe").resolve()))  # built at the repo root
 CERT = Path("capture/certs-multi/tls.crt")
 PORT = 8443
 NAMES = ["localhost", "a.localhost", "www.a.localhost", "api.a.localhost"] + [f"{c}.localhost" for c in "bcdefgh"]
@@ -55,6 +58,13 @@ try:
     out, _ = stand.communicate(timeout=TIMEOUT + 60)
 finally:
     subprocess.run(["taskkill", "/T", "/F", "/PID", str(ff.pid)], capture_output=True)
+    # Firefox on a fresh profile executes itself again: the PID above is gone
+    # and the browser lives on under another one. Whatever names the profile
+    # is stopped too (curlpro capture does the same).
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                    "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and "
+                    f"$_.CommandLine.Contains('{prof}') }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId "
+                    "-Force -ErrorAction SilentlyContinue }"], capture_output=True)
     time.sleep(1.5)
     shutil.rmtree(prof, ignore_errors=True)
 print("\n".join(out.splitlines()[-3:]))

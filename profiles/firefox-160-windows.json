@@ -1,0 +1,31 @@
+{
+  "name": "firefox-160-windows",
+  "based_on": "firefox-159-windows",
+  "http1": {},
+  "http2": {},
+  "http3": {},
+  "quic": {},
+  "headers": {
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0"
+  },
+  "websocket": {},
+  "fetch": {},
+  "resources": {},
+  "tls": {
+    "raw_client_hello": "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",
+    "signature_algorithms": [
+      1027,
+      1283,
+      1539,
+      2052,
+      2053,
+      2054,
+      1025,
+      1281,
+      1537,
+      515,
+      513
+    ],
+    "permute_extensions": false
+  }
+}

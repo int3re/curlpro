@@ -54,7 +54,7 @@ curlpro.register_profile({
 
 ## Что умеет
 
-- **346 профилей**: 51 снят целиком (Chrome 118–153, 155–157, Edge, Firefox 133–159, Opera 139, Safari, Tor, Яндекс Браузер 26.8 для Android и 26.10 для Windows, Brave 1.98, okhttp 5.5), 14 сняты, кроме HTTP/2 SETTINGS, 238 транскрибированы из wreq-util, 20 из tls-client (Brave 1.88, OkHttp 4.10 на Android 7–13, TLS приложений Zalando, Nike, Mesh, Confirmed и MMS) и 23 выведены для версий, ещё не побывавших на стенде (Chrome 154 и 158, Chrome 155–157 для macOS и Linux, Chrome 156 для Android, Edge 154 и 156, Opera 136 и 139 для macOS, Safari 27, Яндекс 26.10 для macOS, Linux и iPhone), — все помечены, и `list_profiles(measured=True)` даёт список снятых;
+- **355 профилей**: 56 сняты целиком (Chrome 118–153, 155–158, Edge, Firefox 133–161, Opera 139 и 141, Safari, Tor, Яндекс Браузер 26.8 для Android и 26.10 для Windows, Brave 1.98 и 1.100, okhttp 5.5), 14 сняты, кроме HTTP/2 SETTINGS, 238 транскрибированы из wreq-util, 20 из tls-client (Brave 1.88, OkHttp 4.10 на Android 7–13, TLS приложений Zalando, Nike, Mesh, Confirmed и MMS) и 27 выведены для версий, ещё не побывавших на стенде (Chrome 154 и 159, Chrome 155–158 для macOS и Linux, Chrome 156 и 159 для Android, Edge 154, 156 и 158, Opera 136, а также 139 и 141 для macOS, Safari 27, Яндекс 26.10 для macOS, Linux и iPhone), — все помечены, и `list_profiles(measured=True)` даёт список снятых;
   мобильные — Chrome и Яндекс для Android, Safari для iOS.
 - **Все слои отпечатка сразу** — TLS, HTTP/2, HTTP/3, HTTP/1.1 и WebSocket
   (таблица ниже).
@@ -188,7 +188,7 @@ go build -tags nofoxio -buildmode=c-shared -o dist/libcurlpro.so ./lib
 pip install curlpro
 ```
 
-Ни Go, ни компилятора не нужно: нативная библиотека и все 346 профилей уже
+Ни Go, ни компилятора не нужно: нативная библиотека и все 355 профилей уже
 внутри колеса. Готовые колёса собраны для шести платформ:
 
 | Платформа | Колесо |

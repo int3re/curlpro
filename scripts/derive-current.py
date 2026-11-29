@@ -64,6 +64,23 @@ Added on 2026-11-03:
   same traffic shows: the real iOS version in three parts, not Safari's
   frozen 18_7, and YaBrowser/<build>.10 SA/3.
 
+Added on 2026-11-29:
+
+- Chrome 158 for Windows is captured (158.0.8127.88, the machine's updater):
+  157's hello — the 28 trust anchors in the same order, GREASE aside — its
+  frames, header sets, resources and cache, request for request. Its macOS
+  and Linux twins stand on that capture now.
+- Chrome 159 went stable on 2026-11-24 (chromiumdash, Stable: 159.0.8154.33
+  and .34 for Windows and Mac, .33 for Android; Linux still 158.0.8127.88).
+  Neither the updater nor the enterprise installer (dated 2026-11-23) gives
+  it yet, so 159 stands on the captured chrome-158-windows. No chrome-159-linux:
+  Linux has no 159.
+- Edge 158.0.4370.45 is the stable release of 2026-11-27 (edgeupdates), on
+  Chromium 158: it stands on the captured chrome-158-windows.
+- Opera 141.0.6089.33 (2026-11-27, Chromium 158.0.8127.37) is captured on
+  Windows and sent Chrome 158's hello, frames, header sets, resources and
+  cache to the byte; its macOS twin stands on chrome-158-macos.
+
 Run: ``python scripts/derive-current.py`` then ``python scripts/gen-identities.py``
 and ``python scripts/gen-safari-fetch.py``.
 """
@@ -85,6 +102,7 @@ DATE_1026 = "2026-10-26"
 DATE_1029 = "2026-10-29"
 DATE_1103 = "2026-11-03"
 DATE_1106 = "2026-11-06"
+DATE_1129 = "2026-11-29"
 PLATFORM = {"windows": '"Windows"', "macos": '"macOS"', "linux": '"Linux"', "android": '"Android"'}
 
 WIN = "Windows NT 10.0; Win64; x64"
@@ -126,13 +144,24 @@ CHROME_157_NOTE = ("Derived, not captured: Chrome 157 was captured on Windows (1
                    "2026-11-06: the same hello, frames, header sets, resources and cache behaviour as 156), "
                    "and this {os} twin stands on that capture with {os}'s sec-ch-ua-platform and User-Agent "
                    "and 157's brands, computed as Chromium computes them. Replace with a capture from {os}.")
-CHROME_158_NOTE = ("Derived, not captured: Chrome 158 went stable on 2026-11-04 (chromiumdash, Stable: "
-                   "158.0.8127.18), as an early-stable rollout no client of this stand is in yet — the "
-                   "machine's updater, a fresh install's update check and the enterprise installer all give "
-                   "157. The ClientHello, HTTP/2 frames, header sets and resources are the captured "
-                   "chrome-157-windows's{os}; the User-Agent and the brand list are 158's, the brands "
-                   "computed as Chromium computes them. Chrome 153 to 157 sent the same hello, which is "
-                   "evidence, not a measurement: replace with a capture when Chrome 158 is on the stand.")
+CHROME_158_NOTE = ("Derived, not captured: Chrome 158 was captured on Windows (158.0.8127.88, "
+                   "2026-11-29: the same hello, frames, header sets, resources and cache behaviour as 157), "
+                   "and this {os} twin stands on that capture with {os}'s sec-ch-ua-platform and User-Agent "
+                   "and 158's brands, computed as Chromium computes them. Replace with a capture from {os}.")
+CHROME_159_NOTE = ("Derived, not captured: Chrome 159 went stable on 2026-11-24 (chromiumdash, Stable: "
+                   "159.0.8154.33 and .34), and neither the stand's updater nor Google's enterprise installer "
+                   "(dated 2026-11-23) gives it yet. The ClientHello, HTTP/2 frames, header sets and resources "
+                   "are the captured chrome-158-windows's{os}; the User-Agent and the brand list are 159's, the "
+                   "brands computed as Chromium computes them. Chrome 153 to 158 sent the same hello, which is "
+                   "evidence, not a measurement: replace with a capture when Chrome 159 is on the stand.")
+CHROME_159_ANDROID_NOTE = (
+    "Derived, not captured: Chrome 159 for Android went stable on 2026-11-24 (chromiumdash, Stable, "
+    "Android: 159.0.8154.18 and .33), and no phone is on the stand. Chrome 152 for Android, captured on a "
+    "Pixel 7 (STAGE16), sent Chrome 152 for Windows's hello — the same suites, extensions, groups, "
+    "signature algorithms and trust anchors — and the same frames and header sets but for the platform, "
+    "so this profile stands on the captured chrome-158-windows (the newest Chrome on the stand): its hello, "
+    "frames, header sets and resources, with Android's reduced User-Agent, sec-ch-ua-mobile ?1, "
+    "sec-ch-ua-platform \"Android\" and 159's brands. Replace with a capture from a phone.")
 
 CHROME_NOTE = ("Derived, not captured: Chrome 154 went stable on 2026-09-22 (chromiumdash, Stable: "
                "154.0.8037.57/.58), and the Chrome on this project's stand is still 153. The ClientHello, "
@@ -204,15 +233,21 @@ PLAN = [
     ("chrome-157-linux", "chrome-157-windows", chrome_ua(LINUX, 157), sec_ch_ua(157, "Google Chrome", 157),
      "https://chromiumdash.appspot.com/releases?platform=Linux",
      CHROME_157_NOTE.format(os="Linux"), DATE_1106),
-    ("chrome-158-windows", "chrome-157-windows", chrome_ua(WIN, 158), sec_ch_ua(158, "Google Chrome", 158),
-     "https://chromiumdash.appspot.com/releases?platform=Windows",
-     CHROME_158_NOTE.format(os=""), DATE_1106),
-    ("chrome-158-macos", "chrome-157-windows", chrome_ua(MAC, 158), sec_ch_ua(158, "Google Chrome", 158),
+    # chrome-158-windows is captured (2026-11-29); its twins stand on it.
+    ("chrome-158-macos", "chrome-158-windows", chrome_ua(MAC, 158), sec_ch_ua(158, "Google Chrome", 158),
      "https://chromiumdash.appspot.com/releases?platform=Mac",
-     CHROME_158_NOTE.format(os=", with macOS's sec-ch-ua-platform"), DATE_1106),
-    ("chrome-158-linux", "chrome-157-windows", chrome_ua(LINUX, 158), sec_ch_ua(158, "Google Chrome", 158),
+     CHROME_158_NOTE.format(os="macOS"), DATE_1129),
+    ("chrome-158-linux", "chrome-158-windows", chrome_ua(LINUX, 158), sec_ch_ua(158, "Google Chrome", 158),
      "https://chromiumdash.appspot.com/releases?platform=Linux",
-     CHROME_158_NOTE.format(os=", with Linux's sec-ch-ua-platform"), DATE_1106),
+     CHROME_158_NOTE.format(os="Linux"), DATE_1129),
+    ("chrome-159-windows", "chrome-158-windows", chrome_ua(WIN, 159), sec_ch_ua(159, "Google Chrome", 159),
+     "https://chromiumdash.appspot.com/releases?platform=Windows",
+     CHROME_159_NOTE.format(os=""), DATE_1129),
+    ("chrome-159-macos", "chrome-158-windows", chrome_ua(MAC, 159), sec_ch_ua(159, "Google Chrome", 159),
+     "https://chromiumdash.appspot.com/releases?platform=Mac",
+     CHROME_159_NOTE.format(os=", with macOS's sec-ch-ua-platform"), DATE_1129),
+    ("chrome-159-android", "chrome-158-windows", android_ua(159), sec_ch_ua(159, "Google Chrome", 159),
+     "https://chromiumdash.appspot.com/releases?platform=Android", CHROME_159_ANDROID_NOTE, DATE_1129),
     ("edge-156-windows", "chrome-156-windows", chrome_ua(WIN, 156, " Edg/156.0.0.0"),
      sec_ch_ua(156, "Microsoft Edge", 156), "https://edgeupdates.microsoft.com/api/products",
      "Derived, not captured: Edge 156.0.4314.50 is the stable release of 2026-10-28, on Chromium 156. "
@@ -220,12 +255,25 @@ PLAN = [
      "Chrome's hello and frames, Edge's User-Agent and brands. The stand's Edge is 139 and its updates "
      "are switched off on that machine by policy. No identity pool: Edge writes its own build next to "
      "Chromium's in the full-version list.", DATE_1029),
+    ("edge-158-windows", "chrome-158-windows", chrome_ua(WIN, 158, " Edg/158.0.0.0"),
+     sec_ch_ua(158, "Microsoft Edge", 158), "https://edgeupdates.microsoft.com/api/products",
+     "Derived, not captured: Edge 158.0.4370.45 is the stable release of 2026-11-27, on Chromium 158. "
+     "It stands on the captured chrome-158-windows as edge-153-windows stands on chrome-153-windows: "
+     "Chrome's hello and frames, Edge's User-Agent and brands. The stand's Edge is 139 and its updates "
+     "are switched off on that machine by policy. No identity pool: Edge writes its own build next to "
+     "Chromium's in the full-version list.", DATE_1129),
     ("opera-139-macos", "chrome-155-macos", chrome_ua(MAC, 155, " OPR/139.0.0.0"),
      sec_ch_ua(155, "Opera", 139), "https://get.geo.opera.com/pub/opera/desktop/139.0.6053.15/",
      "Derived, not captured: Opera 139.0.6053.15 (2026-10-27) was captured on Windows "
      "(opera-139-windows, 2026-10-29) and sent Chrome 155's hello, frames, header sets and resources "
      "to the byte but for its User-Agent and brands; this macOS twin stands on Chrome 155 for macOS "
      "with Opera's User-Agent and brands.", DATE_1029),
+    ("opera-141-macos", "chrome-158-macos", chrome_ua(MAC, 158, " OPR/141.0.0.0"),
+     sec_ch_ua(158, "Opera", 141), "https://get.geo.opera.com/pub/opera/desktop/141.0.6089.33/",
+     "Derived, not captured: Opera 141.0.6089.33 (2026-11-27, Chromium 158) was captured on Windows "
+     "(opera-141-windows, 2026-11-29) and sent Chrome 158's hello, frames, header sets, resources and "
+     "cache to the byte but for its User-Agent and brands; this macOS twin stands on Chrome 158 for "
+     "macOS with Opera's User-Agent and brands.", DATE_1129),
     ("safari-27-ios", "safari-26-ios",
      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
      "Version/27.0 Mobile/15E148 Safari/604.1", None, "https://github.com/openwrt/uhttpd/issues/42",

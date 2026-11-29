@@ -148,6 +148,8 @@ var captureAcceptCH = map[string]string{
 	"yandex-26.10-all.json": allHintsCH,
 	// Brave 1.98 on Chromium 156: six hints of the 21, Sec-GPC after Accept.
 	"brave-1.98-all.json": allHintsCH,
+	// Brave 1.100 on Chromium 158: eight, the viewport's width and height added.
+	"brave-1.100-all.json": allHintsCH,
 }
 
 const allHintsCH = "device-memory, sec-ch-device-memory, dpr, sec-ch-dpr, viewport-width, " +
@@ -187,6 +189,8 @@ func TestPageRequestsLikeChrome(t *testing.T) {
 			profileName = "yandex-26.10-windows"
 		case strings.HasPrefix(file, "brave-1.98"):
 			profileName = "brave-1.98-windows"
+		case strings.HasPrefix(file, "brave-1.100"):
+			profileName = "brave-1.100-windows"
 		}
 		byPath := map[string]chromeCapture{}
 		for _, c := range loadCapture(t, file) {

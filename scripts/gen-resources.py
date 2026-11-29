@@ -291,6 +291,8 @@ PAIRS = [
     # Brave 1.98 on Chromium 156, 2026-11-03: Sec-GPC after Accept on every
     # request; Chrome 156's cache run for the slots.
     ("brave-1.98-windows", "brave-1.98", "chrome-156"),
+    # Brave 1.100 on Chromium 158, 2026-11-29: the same, and its own cache run.
+    ("brave-1.100-windows", "brave-1.100", "brave-1.100"),
 ]
 
 # The -cache page's resources, by path, for the revalidation priorities.

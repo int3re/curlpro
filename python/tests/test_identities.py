@@ -124,7 +124,8 @@ def test_a_delta_on_a_pooled_profile_has_no_pool_unless_it_says_so():
     pooled = {f"chrome-{v}-{o}" for v in (151, 152, 153, 154, 155, 156, 157, 158)
               for o in ("windows", "macos", "linux")} | set(SEED["ios"]) | {
         p.stem for p in (REPO / "profiles").glob("firefox-*-linux.json")}
-    pooled |= {"chrome-152-android", "chrome-156-android", "yandex-26.8-android"}
+    pooled |= {"chrome-159-windows", "chrome-159-macos"}  # Linux has no 159
+    pooled |= {"chrome-152-android", "chrome-156-android", "chrome-159-android", "yandex-26.8-android"}
     pooled |= {f"yandex-26.10-{o}" for o in ("windows", "macos", "linux", "ios")}
     # The files on disk, not the registry: another test may register a delta on
     # a pooled profile, and that one inherits the pool by design.

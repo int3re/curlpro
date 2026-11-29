@@ -302,6 +302,13 @@ func (p *Profile) viewportHint(name string, dev Device, fetch bool) string {
 		w, _ = strconv.Atoi(a)
 		h, _ = strconv.Atoi(b)
 	} else {
+		// No device: the profile's own values, and only the names among
+		// them. Brave 1.100 answers sec-ch-viewport-width and -height and
+		// not the legacy viewport-width (2026-11-29); Chrome's values carry
+		// all three.
+		if _, ok := p.ClientHints.Values[name]; !ok {
+			return ""
+		}
 		w, _ = strconv.Atoi(p.ClientHints.Values["sec-ch-viewport-width"])
 		h, _ = strconv.Atoi(p.ClientHints.Values["sec-ch-viewport-height"])
 	}

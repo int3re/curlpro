@@ -56,7 +56,7 @@ curlpro.register_profile({
 
 ## Features
 
-- **346 profiles**: 51 captured whole (Chrome 118-153, 155-157, Edge, Firefox 133-159, Opera 139, Safari, Tor, Yandex Browser 26.8 for Android and 26.10 for Windows, Brave 1.98, okhttp 5.5), 14 captured but for their HTTP/2 SETTINGS, 238 transcribed from wreq-util, 20 from tls-client (Brave 1.88, OkHttp 4.10 on Android 7-13, the Zalando, Nike, Mesh, Confirmed and MMS apps' TLS) and 23 derived for the versions not yet on the stand (Chrome 154 and 158, Chrome 155 to 157 for macOS and Linux, Chrome 156 for Android, Edge 154 and 156, Opera 136 and 139 for macOS, Safari 27, Yandex 26.10 for macOS, Linux and iPhone) — each marked, and `list_profiles(measured=True)` is the captured list;
+- **355 profiles**: 56 captured whole (Chrome 118-153, 155-158, Edge, Firefox 133-161, Opera 139 and 141, Safari, Tor, Yandex Browser 26.8 for Android and 26.10 for Windows, Brave 1.98 and 1.100, okhttp 5.5), 14 captured but for their HTTP/2 SETTINGS, 238 transcribed from wreq-util, 20 from tls-client (Brave 1.88, OkHttp 4.10 on Android 7-13, the Zalando, Nike, Mesh, Confirmed and MMS apps' TLS) and 27 derived for the versions not yet on the stand (Chrome 154 and 159, Chrome 155 to 158 for macOS and Linux, Chrome 156 and 159 for Android, Edge 154, 156 and 158, Opera 136, and 139 and 141 for macOS, Safari 27, Yandex 26.10 for macOS, Linux and iPhone) — each marked, and `list_profiles(measured=True)` is the captured list;
   mobile — Chrome and Yandex for Android, Safari for iOS.
 - **Every fingerprint layer at once** — TLS, HTTP/2, HTTP/3, HTTP/1.1 and WebSocket
   (table below).
@@ -192,7 +192,7 @@ The wheels on PyPI are built without the tag, so JA4H is present there.
 pip install curlpro
 ```
 
-Neither Go nor a compiler is needed: the native library and all 346 profiles are
+Neither Go nor a compiler is needed: the native library and all 355 profiles are
 already inside the wheel. Wheels are built for six platforms:
 
 | Platform | Wheel |

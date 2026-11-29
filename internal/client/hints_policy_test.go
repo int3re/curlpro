@@ -140,4 +140,14 @@ func TestAndroidViewportHints(t *testing.T) {
 	if w := desk.HintValue("viewport-width", profile.Device{}, false); w != "1920" {
 		t.Errorf("a desktop navigation is not scaled: %s", w)
 	}
+	// Brave 1.100 answers the two sec-ch-viewport hints and not the legacy
+	// one: a profile without a pool says what its values say, no more.
+	brave := auditProfile(t, "brave-1.100-windows")
+	if w := brave.HintValue("viewport-width", profile.Device{}, false); w != "" {
+		t.Errorf("brave-1.100 sends the legacy viewport-width %q", w)
+	}
+	if w, h := brave.HintValue("sec-ch-viewport-width", profile.Device{}, false),
+		brave.HintValue("sec-ch-viewport-height", profile.Device{}, false); w != "1920" || h != "969" {
+		t.Errorf("brave-1.100 viewport %sx%s, want 1920x969", w, h)
+	}
 }

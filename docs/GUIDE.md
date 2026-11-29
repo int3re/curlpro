@@ -102,7 +102,7 @@ touch it.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `impersonate` | `chrome-157-windows` | the profile name, the newest Chrome captured whole (`chrome-151-windows` through 0.16.0, `chrome-155-windows` in 0.17 and 0.18, `chrome-156-windows` from 0.19 to 0.22); `list_profiles()` has all 346 (and loads them first, like every profile function, since 0.15.2), `list_profiles(measured=True)` the 51 captured whole |
+| `impersonate` | `chrome-157-windows` | the profile name, the newest Chrome captured whole (`chrome-151-windows` through 0.16.0, `chrome-155-windows` in 0.17 and 0.18, `chrome-156-windows` from 0.19 to 0.22); `list_profiles()` has all 355 (and loads them first, like every profile function, since 0.15.2), `list_profiles(measured=True)` the 56 captured whole |
 | `verify` | `True` | `True` — system roots; a PEM path — trust only that root; `False` — no verification |
 | `cert` | `None` | `(certificate, key)` paths for mutual TLS |
 | `trust_env` | `True` | take the proxy from `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`, honouring `NO_PROXY`; an explicit `proxy` always wins |
@@ -806,20 +806,20 @@ partitions, and a Firefox profile sent a captcha's frame no cookies at all.
 
 ## 11. Profiles, devices and mobile
 
-346 profiles ship in the wheel. 51 of them are captured whole — by this
+355 profiles ship in the wheel. 56 of them are captured whole — by this
 project's own runs of `curlpro capture` or by the curl-impersonate signatures
-it imported, each with the hashes to prove it: 23 Chrome (118 to 153, 155 to 157),
-4 Edge, 8 Firefox (133, 135, 144, 155 to 159), Opera 139, 9 Safari (15.6.1 to 26.0.1, macOS and
+it imported, each with the hashes to prove it: 24 Chrome (118 to 153, 155 to 158),
+4 Edge, 10 Firefox (133, 135, 144, 155 to 161), Opera 139 and 141, 9 Safari (15.6.1 to 26.0.1, macOS and
 iOS), Tor 14, Yandex Browser 26.8 for Android and 26.10 for Windows, Brave 1.98
-for Windows, and two okhttp 5.5 (JVM and Conscrypt). 14 more are captured but for their HTTP/2 SETTINGS (Chrome 98 to
+and 1.100 for Windows, and two okhttp 5.5 (JVM and Conscrypt). 14 more are captured but for their HTTP/2 SETTINGS (Chrome 98 to
 116, Chrome 99 for Android, Edge 98 to 101, Safari 15.3 and 15.5): those
 signatures recorded no SETTINGS frame, and until 0.12 the profiles sent an
 empty one — a frame no browser sends; the values are now wreq-util's for each
 version, and the profile says so. 238 are transcribed from `0x676e67/wreq-util`
 (108 Chrome, 37 Edge, 39 Firefox, 22 Safari, 32 Opera) and 20 from `bogdanfinn/tls-client`
 (Brave 1.88, OkHttp 4.10 on Android 7 to 13, and the TLS of the Zalando, Nike,
-Mesh, Confirmed and MMS apps on Android and iOS), and 23 are derived here
-for the versions current on 2026-09-26, 2026-10-10, 2026-10-29, 2026-11-03 and 2026-11-06 that were not on the stand — see the
+Mesh, Confirmed and MMS apps on Android and iOS), and 27 are derived here
+for the versions current on 2026-09-26, 2026-10-10, 2026-10-29, 2026-11-03, 2026-11-06 and 2026-11-29 that were not on the stand — see the
 next paragraphs, and prefer `list_profiles(measured=True)` when drawing a
 profile at random. Many share a TLS fingerprint: all of them together form 28
 distinct JA4 values, because a transcribed or derived profile mostly replays a
@@ -854,10 +854,14 @@ captured Chrome 156; Edge updates are switched off on the stand's machine) and
 byte, which settles for one version what wreq-util claims for every Opera); and since
 2026-11-03 `yandex-26.10-macos`, `-linux` and `-ios` (below); since 2026-11-06
 `chrome-157-macos` and `-linux` on the captured Chrome 157 (157.0.8103.39: 156's
-hello, frames, header sets, resources and cache behaviour), and `chrome-158-windows`,
-`-macos` and `-linux` on it (Chrome 158 went stable on 2026-11-04 as an early
-rollout that reached no client of the stand: its updater, a fresh install's update
-check and the enterprise installer all gave 157). Their `source` block has kind
+hello, frames, header sets, resources and cache behaviour); and since 2026-11-29
+`chrome-158-macos` and `-linux` on the captured Chrome 158 (158.0.8127.88: 157's
+hello, frames, header sets, resources and cache behaviour), `chrome-159-windows`,
+`-macos` and `-android` on it (Chrome 159 went stable on 2026-11-24, and neither
+the stand's updater nor Google's enterprise installer gives it yet; Linux has no
+159), `edge-158-windows` on the same capture, and `opera-141-macos` (Opera 141
+was captured on Windows: Chrome 158's hello, frames, header sets, resources and
+cache to the byte). Their `source` block has kind
 `derived` and names the published fact each rests on; like a transcription
 they report `measured: False` and raise `transcribed_profile`, and a live
 capture replaces each the day its browser is on the stand. A mark may also
@@ -937,6 +941,14 @@ site's weight, so one site keeps one value and another site sees another. To
 `Accept-CH` Brave answers six hints of the 21 — architecture, platform version,
 model, bitness, WoW64 and the full version list with its builds zeroed
 (`156.0.0.0`) — and nothing of the machine, the network or the preferences.
+`brave-1.100-windows` (Brave 1.100.59 on Chromium 158, captured on 2026-11-29)
+keeps all of that on Chrome 158's hello and frames and adds two hints:
+`sec-ch-viewport-width` and `sec-ch-viewport-height`, eight in all, still
+without the legacy `viewport-width`. It has no pool, so the viewport is the
+stand machine's maximised window, 1920×969, as for Chrome's identities
+(headless Brave reported its own 764×435). Its own cache run puts `Sec-GPC`
+before `If-None-Match` on a revalidation; 1.98's slots came from Chrome 156's
+run.
 
 **Yandex on every system.** Yandex 26.10 has a pool everywhere it runs: on
 Windows the five 64-bit releases (Yandex's installer puts the 64-bit build on

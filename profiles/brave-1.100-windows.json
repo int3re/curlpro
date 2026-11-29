@@ -1,0 +1,717 @@
+{
+  "name": "brave-1.100-windows",
+  "based_on": "chrome-158-windows",
+  "http1": {
+    "order": [
+      "Host",
+      "Connection",
+      "Cache-Control",
+      "Content-Length",
+      "sec-ch-ua",
+      "sec-ch-ua-mobile",
+      "sec-ch-ua-platform",
+      "Upgrade-Insecure-Requests",
+      "Content-Type",
+      "User-Agent",
+      "Origin",
+      "Accept",
+      "Sec-GPC",
+      "Sec-Fetch-Site",
+      "Sec-Fetch-Mode",
+      "Sec-Fetch-User",
+      "Sec-Fetch-Dest",
+      "Referer",
+      "Accept-Encoding",
+      "Accept-Language",
+      "Cookie",
+      "If-None-Match",
+      "If-Modified-Since"
+    ]
+  },
+  "http2": {},
+  "http3": {},
+  "quic": {},
+  "headers": {
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "order": [
+      {
+        "key": "cache-control",
+        "value": ""
+      },
+      {
+        "key": "content-length",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua",
+        "value": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Brave\";v=\"158\""
+      },
+      {
+        "key": "sec-ch-ua-mobile",
+        "value": "?0"
+      },
+      {
+        "key": "sec-ch-ua-platform",
+        "value": "\"Windows\""
+      },
+      {
+        "key": "upgrade-insecure-requests",
+        "value": "1"
+      },
+      {
+        "key": "content-type",
+        "value": ""
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "origin",
+        "value": ""
+      },
+      {
+        "key": "accept",
+        "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8"
+      },
+      {
+        "key": "sec-gpc",
+        "value": "1"
+      },
+      {
+        "key": "sec-fetch-site",
+        "value": "none"
+      },
+      {
+        "key": "sec-fetch-mode",
+        "value": "navigate"
+      },
+      {
+        "key": "sec-fetch-user",
+        "value": "?1"
+      },
+      {
+        "key": "sec-fetch-dest",
+        "value": "document"
+      },
+      {
+        "key": "referer",
+        "value": ""
+      },
+      {
+        "key": "accept-encoding",
+        "value": "gzip, deflate, br, zstd"
+      },
+      {
+        "key": "accept-language",
+        "value": "ru-RU,ru;q=0.7"
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      },
+      {
+        "key": "if-none-match",
+        "value": ""
+      },
+      {
+        "key": "if-modified-since",
+        "value": ""
+      },
+      {
+        "key": "priority",
+        "value": "u=0, i"
+      }
+    ]
+  },
+  "websocket": {},
+  "fetch": {
+    "order": [
+      {
+        "key": "content-length",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-platform",
+        "value": ""
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua",
+        "value": ""
+      },
+      {
+        "key": "content-type",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-mobile",
+        "value": ""
+      },
+      {
+        "key": "accept",
+        "value": "*/*"
+      },
+      {
+        "key": "sec-gpc",
+        "value": "1"
+      },
+      {
+        "key": "origin",
+        "value": ""
+      },
+      {
+        "key": "sec-fetch-site",
+        "value": "same-origin"
+      },
+      {
+        "key": "sec-fetch-mode",
+        "value": "cors"
+      },
+      {
+        "key": "sec-fetch-dest",
+        "value": "empty"
+      },
+      {
+        "key": "sec-fetch-storage-access",
+        "value": ""
+      },
+      {
+        "key": "referer",
+        "value": ""
+      },
+      {
+        "key": "accept-encoding",
+        "value": ""
+      },
+      {
+        "key": "accept-language",
+        "value": ""
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      },
+      {
+        "key": "if-none-match",
+        "value": ""
+      },
+      {
+        "key": "if-modified-since",
+        "value": ""
+      },
+      {
+        "key": "priority",
+        "value": "u=1, i"
+      }
+    ],
+    "http1_order": [
+      "Host",
+      "Connection",
+      "Content-Length",
+      "sec-ch-ua-platform",
+      "User-Agent",
+      "sec-ch-ua",
+      "Content-Type",
+      "sec-ch-ua-mobile",
+      "Accept",
+      "Sec-GPC",
+      "Origin",
+      "Sec-Fetch-Site",
+      "Sec-Fetch-Mode",
+      "Sec-Fetch-Dest",
+      "Sec-Fetch-Storage-Access",
+      "Referer",
+      "Accept-Encoding",
+      "Accept-Language",
+      "Cookie",
+      "If-None-Match",
+      "If-Modified-Since"
+    ]
+  },
+  "tls": {
+    "permute_extensions": true,
+    "raw_client_hello": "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",
+    "signature_algorithms": [
+      35466,
+      2308,
+      2309,
+      2310,
+      1027,
+      2052,
+      1025,
+      1283,
+      2053,
+      1281,
+      2054,
+      1537
+    ],
+    "trust_anchors": []
+  },
+  "devices": [],
+  "client_hints": {
+    "values": {
+      "sec-ch-viewport-width": "1920",
+      "sec-ch-viewport-height": "969",
+      "sec-ch-ua-arch": "\"x86\"",
+      "sec-ch-ua-platform-version": "\"10.0.0\"",
+      "sec-ch-ua-model": "\"\"",
+      "sec-ch-ua-bitness": "\"64\"",
+      "sec-ch-ua-wow64": "?0",
+      "sec-ch-ua-full-version-list": "\"Chromium\";v=\"158.0.0.0\", \"Not.A/Brand\";v=\"24.0.0.0\", \"Brave\";v=\"158.0.0.0\""
+    },
+    "order": [
+      {
+        "key": "cache-control",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-mobile",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-full-version",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-arch",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-platform",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-platform-version",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-model",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-bitness",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-wow64",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-full-version-list",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-form-factors",
+        "value": ""
+      },
+      {
+        "key": "upgrade-insecure-requests",
+        "value": ""
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "accept",
+        "value": ""
+      },
+      {
+        "key": "sec-gpc",
+        "value": "1"
+      },
+      {
+        "key": "sec-fetch-site",
+        "value": ""
+      },
+      {
+        "key": "sec-fetch-mode",
+        "value": ""
+      },
+      {
+        "key": "sec-fetch-user",
+        "value": ""
+      },
+      {
+        "key": "sec-fetch-dest",
+        "value": ""
+      },
+      {
+        "key": "referer",
+        "value": ""
+      },
+      {
+        "key": "accept-encoding",
+        "value": ""
+      },
+      {
+        "key": "accept-language",
+        "value": ""
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      },
+      {
+        "key": "if-none-match",
+        "value": ""
+      },
+      {
+        "key": "if-modified-since",
+        "value": ""
+      },
+      {
+        "key": "priority",
+        "value": ""
+      }
+    ],
+    "fetch_order": [
+      {
+        "key": "content-length",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-full-version-list",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-platform",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-bitness",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-model",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-mobile",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-form-factors",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-wow64",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-arch",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-full-version",
+        "value": ""
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "content-type",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua-platform-version",
+        "value": ""
+      },
+      {
+        "key": "accept",
+        "value": ""
+      },
+      {
+        "key": "sec-gpc",
+        "value": "1"
+      },
+      {
+        "key": "origin",
+        "value": ""
+      },
+      {
+        "key": "sec-fetch-site",
+        "value": ""
+      },
+      {
+        "key": "sec-fetch-mode",
+        "value": ""
+      },
+      {
+        "key": "sec-fetch-dest",
+        "value": ""
+      },
+      {
+        "key": "referer",
+        "value": ""
+      },
+      {
+        "key": "accept-encoding",
+        "value": ""
+      },
+      {
+        "key": "accept-language",
+        "value": ""
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      },
+      {
+        "key": "if-none-match",
+        "value": ""
+      },
+      {
+        "key": "if-modified-since",
+        "value": ""
+      },
+      {
+        "key": "priority",
+        "value": ""
+      }
+    ]
+  },
+  "resources": {
+    "orders": {
+      "cors": [
+        "origin",
+        "sec-ch-ua-platform",
+        "user-agent",
+        "sec-ch-ua",
+        "sec-ch-ua-mobile",
+        "accept",
+        "sec-gpc",
+        "if-none-match",
+        "if-modified-since",
+        "sec-fetch-site",
+        "sec-fetch-mode",
+        "sec-fetch-dest",
+        "sec-fetch-storage-access",
+        "referer",
+        "accept-encoding",
+        "accept-language",
+        "cookie",
+        "priority"
+      ],
+      "navigate": [
+        "cache-control",
+        "sec-ch-ua",
+        "sec-ch-ua-mobile",
+        "sec-ch-ua-platform",
+        "upgrade-insecure-requests",
+        "user-agent",
+        "accept",
+        "sec-gpc",
+        "sec-fetch-site",
+        "sec-fetch-mode",
+        "sec-fetch-dest",
+        "sec-fetch-storage-access",
+        "referer",
+        "accept-encoding",
+        "accept-language",
+        "cookie",
+        "if-none-match",
+        "if-modified-since",
+        "priority"
+      ],
+      "no-cors": [
+        "content-length",
+        "sec-ch-ua-platform",
+        "user-agent",
+        "sec-ch-ua",
+        "content-type",
+        "sec-purpose",
+        "sec-ch-ua-mobile",
+        "accept",
+        "sec-gpc",
+        "if-none-match",
+        "if-modified-since",
+        "origin",
+        "sec-fetch-site",
+        "sec-fetch-mode",
+        "sec-fetch-dest",
+        "sec-fetch-storage-access",
+        "referer",
+        "accept-encoding",
+        "accept-language",
+        "cookie",
+        "priority"
+      ]
+    },
+    "http1_orders": {
+      "cors": [
+        "Host",
+        "Connection",
+        "Origin",
+        "sec-ch-ua-platform",
+        "User-Agent",
+        "sec-ch-ua",
+        "sec-ch-ua-mobile",
+        "Accept",
+        "Sec-GPC",
+        "If-None-Match",
+        "If-Modified-Since",
+        "Sec-Fetch-Site",
+        "Sec-Fetch-Mode",
+        "Sec-Fetch-Dest",
+        "Sec-Fetch-Storage-Access",
+        "Referer",
+        "Accept-Encoding",
+        "Accept-Language",
+        "Cookie"
+      ],
+      "navigate": [
+        "Host",
+        "Connection",
+        "Cache-Control",
+        "sec-ch-ua",
+        "sec-ch-ua-mobile",
+        "sec-ch-ua-platform",
+        "Upgrade-Insecure-Requests",
+        "User-Agent",
+        "Accept",
+        "Sec-GPC",
+        "Sec-Fetch-Site",
+        "Sec-Fetch-Mode",
+        "Sec-Fetch-Dest",
+        "Sec-Fetch-Storage-Access",
+        "Referer",
+        "Accept-Encoding",
+        "Accept-Language",
+        "Cookie",
+        "If-None-Match",
+        "If-Modified-Since"
+      ],
+      "no-cors": [
+        "Host",
+        "Connection",
+        "Content-Length",
+        "sec-ch-ua-platform",
+        "User-Agent",
+        "sec-ch-ua",
+        "Content-Type",
+        "Sec-Purpose",
+        "sec-ch-ua-mobile",
+        "Accept",
+        "Sec-GPC",
+        "If-None-Match",
+        "If-Modified-Since",
+        "Origin",
+        "Sec-Fetch-Site",
+        "Sec-Fetch-Mode",
+        "Sec-Fetch-Dest",
+        "Sec-Fetch-Storage-Access",
+        "Referer",
+        "Accept-Encoding",
+        "Accept-Language",
+        "Cookie"
+      ]
+    },
+    "kinds": {
+      "beacon": {
+        "dest": "empty",
+        "accept": "*/*",
+        "priority": "u=4, i"
+      },
+      "font": {
+        "dest": "font",
+        "mode": "cors",
+        "accept": "*/*",
+        "priority": "u=0"
+      },
+      "font-preload": {
+        "dest": "font",
+        "mode": "cors",
+        "accept": "*/*",
+        "priority": "u=1"
+      },
+      "icon": {
+        "dest": "image",
+        "accept": "image/jxl,image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+        "priority": "u=1, i"
+      },
+      "iframe": {
+        "dest": "iframe",
+        "mode": "navigate",
+        "priority": "u=0, i"
+      },
+      "image": {
+        "dest": "image",
+        "accept": "image/jxl,image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+        "priority": "i",
+        "revalidate_priority": "u=1, i"
+      },
+      "image-css": {
+        "dest": "image",
+        "accept": "image/jxl,image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+        "priority": "i"
+      },
+      "module": {
+        "dest": "script",
+        "mode": "cors",
+        "accept": "*/*",
+        "priority": "u=1"
+      },
+      "module-preload": {
+        "dest": "script",
+        "mode": "cors",
+        "accept": "*/*",
+        "priority": "u=1"
+      },
+      "prefetch": {
+        "dest": "empty",
+        "accept": "*/*",
+        "priority": "u=4, i",
+        "purpose": "prefetch"
+      },
+      "script": {
+        "dest": "script",
+        "accept": "*/*",
+        "priority": "u=1"
+      },
+      "script-async": {
+        "dest": "script",
+        "accept": "*/*"
+      },
+      "script-body": {
+        "dest": "script",
+        "accept": "*/*",
+        "priority": "u=2"
+      },
+      "script-defer": {
+        "dest": "script",
+        "accept": "*/*"
+      },
+      "script-preload": {
+        "dest": "script",
+        "accept": "*/*",
+        "priority": "u=1"
+      },
+      "style": {
+        "dest": "style",
+        "accept": "text/css,*/*;q=0.1",
+        "priority": "u=0"
+      },
+      "style-preload": {
+        "dest": "style",
+        "accept": "text/css,*/*;q=0.1",
+        "priority": "u=0"
+      }
+    },
+    "storage_access": "none",
+    "cors_origin": "always"
+  }
+}

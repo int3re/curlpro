@@ -340,25 +340,59 @@ func toDelta(p *profile.Profile, basedOn, dir string) (*profile.Profile, error) 
 			delta.Headers.Order = merged
 			fmt.Printf("header order: what was sent keeps %s's order; its positions, "+
 				"this capture's values\n", basedOn)
+			if added := newHeaders(p.Headers.Order, base.Headers.Order); len(added) > 0 {
+				fmt.Printf("header order: %s, which %s does not send, placed after the header sent "+
+					"before it\n", strings.Join(added, ", "), basedOn)
+			}
 		}
 	}
 	return delta, nil
 }
 
 // withValues is the parent's order with the values the capture saw for the
-// headers it saw.
+// headers it saw. A header the parent does not send at all -- Brave's
+// Sec-GPC on Chrome's order -- goes in right after the header the browser
+// sent before it.
 func withValues(parent, captured []profile.HeaderPair) []profile.HeaderPair {
-	seen := make(map[string]string, len(captured))
-	for _, h := range captured {
-		if !slotNames[strings.ToLower(h.Key)] {
-			seen[strings.ToLower(h.Key)] = h.Value
-		}
-	}
 	out := make([]profile.HeaderPair, len(parent))
 	copy(out, parent)
-	for i, h := range out {
-		if v, ok := seen[strings.ToLower(h.Key)]; ok {
-			out[i].Value = v
+	index := func(name string) int {
+		for i, h := range out {
+			if strings.EqualFold(h.Key, name) {
+				return i
+			}
+		}
+		return -1
+	}
+	prev := -1 // where the header sent last stands in out
+	for _, h := range captured {
+		if slotNames[strings.ToLower(h.Key)] {
+			continue
+		}
+		if i := index(h.Key); i >= 0 {
+			out[i].Value = h.Value
+			prev = i
+			continue
+		}
+		at := prev + 1
+		out = append(out, profile.HeaderPair{})
+		copy(out[at+1:], out[at:])
+		out[at] = profile.HeaderPair{Key: strings.ToLower(h.Key), Value: h.Value}
+		prev = at
+	}
+	return out
+}
+
+// newHeaders names what the capture sent that the parent's order lacks.
+func newHeaders(captured, parent []profile.HeaderPair) []string {
+	have := make(map[string]bool, len(parent))
+	for _, h := range parent {
+		have[strings.ToLower(h.Key)] = true
+	}
+	var out []string
+	for _, h := range captured {
+		if name := strings.ToLower(h.Key); !have[name] && !slotNames[name] {
+			out = append(out, name)
 		}
 	}
 	return out
@@ -408,24 +442,34 @@ var slotNames = map[string]bool{"cookie": true, "content-type": true, "content-l
 // header order" that was exactly that: every header it sent was where 156
 // has it. When nothing the browser sent contradicts the parent, the parent's
 // order is the better measurement of both.
+//
+// A header the parent never sends contradicts nothing: Brave 1.100 on
+// chrome-158-windows sent Chrome's headers in Chrome's order and Sec-GPC after
+// Accept, and the capture used to write the stand's order whole -- without
+// cache-control, referer, if-none-match and if-modified-since (2026-11-29).
+// withValues places such a header; at least one of the parent's must be seen.
 func agreesWith(captured, parent []profile.HeaderPair) bool {
 	pos := make(map[string]int, len(parent))
 	for i, h := range parent {
 		pos[strings.ToLower(h.Key)] = i
 	}
-	last := -1
+	last, known := -1, 0
 	for _, h := range captured {
 		name := strings.ToLower(h.Key)
 		if slotNames[name] {
 			continue
 		}
 		at, ok := pos[name]
-		if !ok || at < last {
+		if !ok {
+			continue
+		}
+		if at < last {
 			return false
 		}
 		last = at
+		known++
 	}
-	return len(parent) > 0
+	return known > 0
 }
 
 // declined is a delta written with explicit empty sections where its parent
@@ -534,7 +578,18 @@ func collect(bin, addr, crt, key string, want int, name, browser string,
 			fmt.Printf("trust:    the stand's certificate goes into each throwaway profile " +
 				"as an exception (cert_override.txt)\n")
 		}
-		go driveBrowser(launcher, url, want, dwell, addr, crt)
+		// The driver opens windows with a margin; once the samples are in,
+		// the window open at that moment is closed before the run returns —
+		// it used to outlive the command, a whole browser left running.
+		stop, done := make(chan struct{}), make(chan struct{})
+		go func() {
+			driveBrowser(launcher, url, want, dwell, addr, crt, stop)
+			close(done)
+		}()
+		defer func() {
+			close(stop)
+			<-done
+		}()
 	}
 
 	var details []echoDetail
@@ -759,8 +814,13 @@ func browserPaths(family string) []string {
 // for Testing on a CI runner, say — spends longer on its first run and misses
 // the request entirely. The measurement that found this collected 4 samples out
 // of 5 twice in a row.
-func driveBrowser(l launcher, url string, times int, dwell time.Duration, addr, crt string) {
+func driveBrowser(l launcher, url string, times int, dwell time.Duration, addr, crt string, stop <-chan struct{}) {
 	for i := 0; i < times+2; i++ { // with a margin: some visits go to the favicon
+		select {
+		case <-stop:
+			return
+		default:
+		}
 		dir, err := os.MkdirTemp("", "curlpro-capture-")
 		if err != nil {
 			return
@@ -772,12 +832,35 @@ func driveBrowser(l launcher, url string, times int, dwell time.Duration, addr, 
 		}
 		cmd := exec.Command(l.path, browserArgs(l.family, dir, url)...)
 		if cmd.Start() == nil {
-			time.Sleep(dwell)
+			select {
+			case <-time.After(dwell):
+			case <-stop:
+			}
 			_ = cmd.Process.Kill()
 			_, _ = cmd.Process.Wait()
+			stopProfileProcesses(dir)
 		}
 		os.RemoveAll(dir)
 	}
+}
+
+// stopProfileProcesses stops whatever still names the throwaway profile on
+// its command line. Firefox started on a fresh profile executes itself again
+// and the process launched here is gone by the time the window is up, so Kill
+// never reaches the browser: five samples of Firefox 160 left 55 processes
+// running (2026-11-29), and the profile directory could not be removed under
+// them. A content process does not name the profile; it ends with its parent.
+func stopProfileProcesses(dir string) {
+	switch runtime.GOOS {
+	case "windows":
+		script := "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('" +
+			strings.ReplaceAll(dir, "'", "''") + "') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force " +
+			"-ErrorAction SilentlyContinue }"
+		_ = exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script).Run()
+	default:
+		_ = exec.Command("pkill", "-f", "--", dir).Run()
+	}
+	time.Sleep(300 * time.Millisecond) // the children let go of the profile
 }
 
 // browserArgs is where the families actually differ. Firefox needs -no-remote,

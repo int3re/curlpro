@@ -363,6 +363,65 @@ The deltas captured before it — Yandex, Brave, Chrome 156, Opera 139 — carry
 theirs; a delta's `http2` is now compared without the fields the stand
 cannot see (HPACK, DATA framing).
 
+### Chrome 158, Firefox 160 and 161, Opera 141, Brave 1.100 — measured 2026-11-29
+
+**Chrome 158** came from the machine's own updater this time
+(158.0.8127.88): 157's hello — the 28 trust anchors in the same order, GREASE
+aside — its frames and, over both transports, its subresource and cache
+requests header for header, so `chrome-158-windows` is captured and its
+macOS and Linux twins stand on it. Chrome 159 went stable on 2026-11-24, but
+neither the updater nor the enterprise MSI (dated 2026-11-23) gives it yet:
+`chrome-159-windows`, `-macos` and `-android` are derived on the 158 capture.
+
+**Firefox 160 and 161** are Mozilla's installers (`Firefox Setup 160.0.exe`,
+`161.0`; sha256 and Authenticode checked), a 7-Zip self-extractor unpacked
+with WinRAR and run from `core\firefox.exe` without installing anything.
+`curlpro capture -browser …\core\firefox.exe` drives it like the installed one,
+and `scripts/ff-stand.py` takes `CURLPRO_FIREFOX` (and `CURLPRO_HCAPTURE`)
+for the pages. Both sent 159's hello field for field and 159's header sets.
+These were the mirror's `win64/ru` builds, and the Russian build writes
+`ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7` where the stand's own en-US Firefox 159
+writes `en-US,en;q=0.9`: the capture wrote 160's header order with that
+Accept-Language, and since nothing else in it differed from 159's, the order
+was dropped and both inherit 159's. A language is a property of the build,
+not of the version.
+
+**Firefox re-executes itself on a fresh profile**, so the process `curlpro
+capture` launched is gone before the window is up and killing it reaches
+nothing: five samples of Firefox 160 left 55 processes running. The driver
+now stops every process whose command line names the throwaway profile after
+each window, and the run waits for the window open at the moment the samples
+are in to be closed before it returns (it used to outlive the command — a
+whole browser left running). `ff-stand.py` does the same.
+
+**Opera 141** (141.0.6089.33, 2026-11-27, `Opera_141.0.6089.33_Setup_x64.exe`
+from `get.geo.opera.com`) installs without registration, autostart or a
+scheduled task with `--silent --copyonly=1 --singleprofile=1 --allusers=0
+--launchopera=0 --setdefaultbrowser=0 --installfolder=DIR` (and the shortcut,
+statistics and import switches at 0). Its
+Chromium is 158 (`158.0.8127.37` in `opera_browser.dll`): Chrome 158's hello,
+frames, header sets, resources and cache to the byte, its brands computed as
+Chromium computes them.
+
+**Brave 1.100** (1.100.59, Chromium 158; `brave-v1.100.59-win32-x64.zip`)
+kept 1.98's traits. Two things were new. To `Accept-CH` for all 21 it now
+answers eight hints: the six of 1.98 and `sec-ch-viewport-width` and
+`sec-ch-viewport-height` — not the legacy `viewport-width`, so a profile with
+no pool answers the viewport names its values carry and no others. Headless
+Brave reports its own window (764×435); the profile carries the stand
+machine's maximised one, 1920×969, as Chrome's identities do. And its own
+cache run puts `Sec-GPC` before `If-None-Match` and `If-Modified-Since` on a
+revalidation (1.98's slots were Chrome 156's run). Its fetch and HTTP/1.1
+sets are 1.98's — Chrome 158's are Chrome 156's, and Brave's add `Sec-GPC`
+after `Accept`.
+
+The capture found `curlpro capture` dropping the parent's order whenever the
+browser sent a header the parent never sends: Brave's `Sec-GPC` on Chrome
+158 made the orders "disagree", and the stand's order went in whole — without
+`cache-control`, `referer`, `if-none-match` and `if-modified-since`. Such a
+header now contradicts nothing: it goes in right after the header the
+browser sent before it, and the parent's positions stay.
+
 ### Yandex Browser and Brave on the desktop — measured 2026-11-03
 
 **Yandex Browser 26.10** (26.10.3.771, Chromium 152.0.7977.771) installs per
@@ -613,7 +672,10 @@ certificate trusted for every name the pages use and those names kept local:
 one five-field line per name; `network.dns.localDomains`), starts `hcapture`
 without a browser, runs Firefox headless at the page and closes it after.
 Firefox 158's four runs (`capture/subres/firefox-158-*`,
-`capture/cache/firefox-158-*`) were taken that way on 2026-10-26.
+`capture/cache/firefox-158-*`) were taken that way on 2026-10-26, and Firefox
+161's on 2026-11-29 from an unpacked installer (`CURLPRO_FIREFOX` names its
+`firefox.exe`; `CURLPRO_HCAPTURE` a stand built elsewhere): 159's requests,
+header for header, with the Russian build's `Accept-Language`.
 
     go build -o hcapture.exe ./cmd/hcapture
     python scripts/ff-stand.py subres h2 firefox-158-h2.json

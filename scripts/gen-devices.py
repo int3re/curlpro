@@ -57,6 +57,7 @@ SEED = ROOT / "scripts" / "android-devices.json"
 TARGETS = {
     "chrome-152-android": False,
     "chrome-156-android": False,
+    "chrome-159-android": False,
     "yandex-26.8-android": True,
 }
 
@@ -65,9 +66,12 @@ TARGETS = {
 # Stable, Android, read 2026-10-29. The phones cycle through them, as the
 # desktop identities cycle through theirs; the default is the newest.
 BUILDS = {"chrome-156-android": ["156.0.8078.47", "156.0.8078.48", "156.0.8078.49",
-                                 "156.0.8078.73", "156.0.8078.74"]}
+                                 "156.0.8078.73", "156.0.8078.74"],
+          # chromiumdash, Stable, Android, read 2026-11-29.
+          "chrome-159-android": ["159.0.8154.18", "159.0.8154.33"]}
 # The derived profile's brands (chromium_brands.py, as measured on Chrome 156).
-BRANDS = {"chrome-156-android": '"Not:A-Brand";v="8", "Chromium";v="156", "Google Chrome";v="156"'}
+BRANDS = {"chrome-156-android": '"Not:A-Brand";v="8", "Chromium";v="156", "Google Chrome";v="156"',
+          "chrome-159-android": '"Google Chrome";v="159", "Not/A)Brand";v="8", "Chromium";v="159"'}
 
 # Chromium's default network estimate per connection type
 # (net/nqe/network_quality_estimator_params.cc): http RTT ms, downlink kbps.

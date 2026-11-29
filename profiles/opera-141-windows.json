@@ -1,0 +1,155 @@
+{
+  "name": "opera-141-windows",
+  "based_on": "chrome-158-windows",
+  "http1": {},
+  "http2": {},
+  "http3": {},
+  "quic": {},
+  "headers": {
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 OPR/141.0.0.0",
+    "order": [
+      {
+        "key": "cache-control",
+        "value": ""
+      },
+      {
+        "key": "content-length",
+        "value": ""
+      },
+      {
+        "key": "sec-ch-ua",
+        "value": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Opera\";v=\"141\""
+      },
+      {
+        "key": "sec-ch-ua-mobile",
+        "value": "?0"
+      },
+      {
+        "key": "sec-ch-ua-platform",
+        "value": "\"Windows\""
+      },
+      {
+        "key": "upgrade-insecure-requests",
+        "value": "1"
+      },
+      {
+        "key": "content-type",
+        "value": ""
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "origin",
+        "value": ""
+      },
+      {
+        "key": "accept",
+        "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      },
+      {
+        "key": "sec-fetch-site",
+        "value": "none"
+      },
+      {
+        "key": "sec-fetch-mode",
+        "value": "navigate"
+      },
+      {
+        "key": "sec-fetch-user",
+        "value": "?1"
+      },
+      {
+        "key": "sec-fetch-dest",
+        "value": "document"
+      },
+      {
+        "key": "referer",
+        "value": ""
+      },
+      {
+        "key": "accept-encoding",
+        "value": "gzip, deflate, br, zstd"
+      },
+      {
+        "key": "accept-language",
+        "value": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7"
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      },
+      {
+        "key": "if-none-match",
+        "value": ""
+      },
+      {
+        "key": "if-modified-since",
+        "value": ""
+      },
+      {
+        "key": "priority",
+        "value": "u=0, i"
+      }
+    ]
+  },
+  "websocket": {},
+  "fetch": {},
+  "resources": {},
+  "tls": {
+    "raw_client_hello": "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",
+    "signature_algorithms": [
+      27242,
+      2308,
+      2309,
+      2310,
+      1027,
+      2052,
+      1025,
+      1283,
+      2053,
+      1281,
+      2054,
+      1537
+    ],
+    "trust_anchors": [
+      "44947.2.1",
+      "44947.2.6",
+      "44947.2.13",
+      "44947.2.14",
+      "44947.2.15",
+      "44947.2.18",
+      "44947.2.19",
+      "44947.2.20",
+      "52580.200109.1.7",
+      "52580.200109.1.8",
+      "52580.200109.1.9",
+      "52580.200109.1.10",
+      "52580.200109.1.11",
+      "52580.200109.1.12",
+      "52580.200109.1.13",
+      "52580.200109.1.18",
+      "52580.200109.1.19",
+      "11129.9.1",
+      "11129.9.4",
+      "11129.9.5",
+      "11129.9.6",
+      "11129.9.7",
+      "11129.9.8",
+      "11129.9.10",
+      "11129.9.11",
+      "11129.9.12",
+      "11129.9.13",
+      "11129.9.15"
+    ],
+    "permute_extensions": true,
+    "allow_blunt_mimicry": true
+  },
+  "devices": [],
+  "client_hints": {
+    "values": {},
+    "order": [],
+    "fetch_order": []
+  }
+}
