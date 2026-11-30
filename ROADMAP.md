@@ -1414,6 +1414,42 @@ The owner asked for fingerprints found elsewhere, Yandex Browser above all
   Yandex 26.10 for Android (needs a phone); the apps' own headers (in no
   source).
 
+## Stage 47 — the transparent proxy's lists ✅ done 2026-11-08 (0.22–0.38)
+
+Glasso, a transparent proxy that mirrors the client it relays, sent its needs
+as six lists; each became a release ([RELEASE.md](docs/RELEASE.md),
+[C-ABI.md](docs/C-ABI.md)).
+
+- **One version for everything** from 0.34.0: the wheel, libcurlpro, the
+  header and the bindings' packages; a patch adds nothing to the ABI.
+- **What a proxy needs on the wire:** HTTP/2 header blocks encoded as Chrome
+  156 and Firefox 159 encode them, field by field (HPACK forms recorded by
+  `cmd/hcapture`); the request-target byte for byte; 1xx responses as they
+  come; the server's SETTINGS and WINDOW_UPDATE; a plain CONNECT on HTTP/2
+  through an HTTPS proxy; trailers as they came.
+- **A profile from a client's own bytes** (`curlpro_profile_from_wire`), a
+  connection opened ahead of its request (`curlpro_preconnect`),
+  `local_address`, and the caller's own transport for TCP and QUIC's UDP
+  (`"dial": "caller"`, `curlpro_dial_result`).
+- **Not done:** the TCP fingerprint (window, options) — the proxy's side.
+
+## Stage 48 — the newest browsers, Chrome 158 the default ✅ done 2026-11-30 (0.38.1, 0.39.0)
+
+- **Captured:** Chrome 158 (from the machine's updater: 157's hello, frames,
+  header sets, resources, cache), Firefox 160 and 161 (159's), Opera 141 (on
+  Chromium 158: Chrome 158's to the byte), Brave 1.100 (1.98's traits, eight
+  client hints — the viewport's width and height added).
+- **Derived:** Chrome 159 for Windows, macOS and Android on the 158 capture
+  (stable, not yet offered to the stand), Edge 158, Opera 141 for macOS.
+- **`curlpro capture`:** stops the browser it ran (Firefox re-executes itself
+  on a fresh profile and outlived the run), and keeps the parent's header
+  order when the browser sends a header the parent does not (Brave's
+  `Sec-GPC`).
+- **The default profile** is `chrome-158-windows` from 0.39.0.
+- **Not yet:** Chrome 159 live (when the updater offers it), Edge 158 live
+  (Edge updates are off on the stand's machine by policy), macOS, Linux and
+  phone captures (no such hardware on the stand).
+
 ## A separate list: the accumulated debt
 
 None of this blocked release 0.2.0 and none of it blocks the work. The list is live:

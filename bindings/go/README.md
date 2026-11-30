@@ -8,7 +8,7 @@ package — [curlpro.go](../../curlpro.go):
 import "github.com/curlpro/curlpro"
 
 if _, err := curlpro.LoadProfiles("profiles"); err != nil { log.Fatal(err) }
-s, err := curlpro.NewSession("chrome-156-windows", curlpro.DefaultOptions())
+s, err := curlpro.NewSession("chrome-158-windows", curlpro.DefaultOptions())
 if err != nil { log.Fatal(err) }
 defer s.Close()
 

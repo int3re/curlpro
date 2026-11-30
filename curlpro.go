@@ -10,7 +10,7 @@
 // The registry of profiles starts empty, as it does in the C library:
 //
 //	if _, err := curlpro.LoadProfiles("profiles"); err != nil { … }
-//	s, err := curlpro.NewSession("chrome-156-windows", curlpro.DefaultOptions())
+//	s, err := curlpro.NewSession("chrome-158-windows", curlpro.DefaultOptions())
 //	if err != nil { … }
 //	defer s.Close()
 //	resp, err := s.Do(&curlpro.Request{Method: "GET", URL: "https://example.com/"})
@@ -30,7 +30,7 @@ import (
 
 // Version is the library version the profiles are checked against. It is kept
 // equal to Version in lib/curlpro.go (the C ABI version); a test enforces it.
-const Version = "0.38.1"
+const Version = "0.39.0"
 
 // The client types. They are aliases, so their methods and fields are the
 // ones documented in internal/client.

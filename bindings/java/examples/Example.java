@@ -17,7 +17,7 @@ import java.util.stream.IntStream;
 public class Example {
     public static void main(String[] args) throws Exception {
         System.out.println("libcurlpro " + Curlpro.version());
-        try (var s = new Session("chrome-156-windows")) {
+        try (var s = new Session("chrome-158-windows")) {
             System.out.println("ja4 offline:   " + s.fingerprint("https://tls.peet.ws/").get("ja4"));
 
             Response r = s.get("https://tls.peet.ws/api/clean");

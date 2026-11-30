@@ -261,7 +261,9 @@ func curlpro_free(s *C.char) {
 // HTTP/3 conn's local address as routed, not the socket's [::].
 // 0.38.1: a patch, nothing new in the ABI — new profiles, and a profile
 // without a pool answers only the viewport hints its values carry.
-const Version = "0.38.1"
+// 0.39.0: a minor for the default alone — chrome-158-windows, the newest
+// Chrome captured whole; nothing new in the ABI.
+const Version = "0.39.0"
 
 //export curlpro_version
 func curlpro_version() *C.char {

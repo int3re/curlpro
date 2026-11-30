@@ -6,7 +6,7 @@ trimming- and AOT-friendly), .NET 8+. No dependencies.
 ```csharp
 using Curlpro;
 
-using var s = new Session("chrome-156-windows");
+using var s = new Session("chrome-158-windows");
 Console.WriteLine(s.Fingerprint("https://example.com/")["ja4"]);   // offline
 
 var r = await s.GetAsync("https://example.com/");

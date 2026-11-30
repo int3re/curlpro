@@ -6,7 +6,7 @@ const { Session, CurlproError, version, debugCounts } = require('./index.js');
 
 (async () => {
   console.log(`libcurlpro ${version()}`);
-  const s = new Session('chrome-156-windows');
+  const s = new Session('chrome-158-windows');
   console.log('ja4 offline:  ', s.fingerprint('https://tls.peet.ws/').ja4);
 
   const r = await s.get('https://tls.peet.ws/api/clean');

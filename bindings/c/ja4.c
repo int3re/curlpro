@@ -1,4 +1,4 @@
-/* Prints the offline JA4 of chrome-156-windows for https://example.com/ — the
+/* Prints the offline JA4 of chrome-158-windows for https://example.com/ — the
  * value scripts/bindings-agree.sh compares across every binding. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,7 +10,7 @@ int main(void) {
     const char *dir = getenv("CURLPRO_PROFILES");
     char *r = curlpro_profiles_load_dir(dir && *dir ? dir : "profiles");
     curlpro_free(r);
-    char *s = curlpro_session_new("{\"profile\":\"chrome-156-windows\",\"default_headers\":true}");
+    char *s = curlpro_session_new("{\"profile\":\"chrome-158-windows\",\"default_headers\":true}");
     const char *p = strstr(s, "\"session\":");
     curlpro_handle id = p ? atoll(p + 10) : 0;
     curlpro_free(s);

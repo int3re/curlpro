@@ -79,7 +79,7 @@ and the native archives are attached to the GitHub release.
 [bindings.yml](../.github/workflows/bindings.yml) runs on Linux, macOS and
 Windows whenever the library, the core, the header or a binding changes. It
 builds every binding and runs [scripts/bindings-agree.sh](../scripts/bindings-agree.sh):
-each language prints the offline JA4 of `chrome-156-windows`, and all of them
+each language prints the offline JA4 of `chrome-158-windows`, and all of them
 must equal the Go package's. A missing toolchain fails the job there, so a
 runner image that loses PHP cannot quietly drop the PHP binding.
 

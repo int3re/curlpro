@@ -1,4 +1,4 @@
-// Prints the offline JA4 of chrome-156-windows for https://example.com/ — the
+// Prints the offline JA4 of chrome-158-windows for https://example.com/ — the
 // value scripts/bindings-agree.sh compares across every binding.
 package main
 
@@ -17,7 +17,7 @@ func main() {
 	if _, err := curlpro.LoadProfiles(dir); err != nil {
 		panic(err)
 	}
-	s, err := curlpro.NewSession("chrome-156-windows", curlpro.DefaultOptions())
+	s, err := curlpro.NewSession("chrome-158-windows", curlpro.DefaultOptions())
 	if err != nil {
 		panic(err)
 	}

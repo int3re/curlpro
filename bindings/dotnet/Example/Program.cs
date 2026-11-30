@@ -6,17 +6,17 @@
 //   dotnet run
 using Curlpro;
 
-// --ja4: only the offline JA4 of chrome-156-windows, for scripts/bindings-agree.sh.
+// --ja4: only the offline JA4 of chrome-158-windows, for scripts/bindings-agree.sh.
 if (args.Contains("--ja4"))
 {
-    using var ja4 = new Session("chrome-156-windows");
+    using var ja4 = new Session("chrome-158-windows");
     Console.WriteLine(ja4.Fingerprint("https://example.com/")["ja4"]);
     return;
 }
 
 Console.WriteLine($"libcurlpro {Library.Version}");
 
-using var session = new Session("chrome-156-windows");
+using var session = new Session("chrome-158-windows");
 var offline = session.Fingerprint("https://tls.peet.ws/");
 Console.WriteLine($"ja4 offline:   {offline["ja4"]}");
 

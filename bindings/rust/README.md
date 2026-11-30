@@ -10,7 +10,7 @@ Go `c-shared` DLL has no import library for the MSVC linker, and one
 > were run (.NET, Node, Java), but expect `cargo check` to need a touch.
 
 ```rust
-let s = curlpro::Session::new("chrome-156-windows")?;
+let s = curlpro::Session::new("chrome-158-windows")?;
 println!("{}", s.fingerprint("https://example.com/")?["ja4"]);   // offline
 
 let r = s.send(&curlpro::Request::get("https://example.com/").header("accept-language", "en"))?;

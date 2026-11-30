@@ -70,7 +70,7 @@ Four ways profiles reach the library:
 - **At runtime.** `curlpro.register_profile(dict_or_json)` adds one profile
   without a release.
 
-The native library has an ABI version (`0.38` for this release; since 0.34.0 it
+The native library has an ABI version (`0.39` for this release; since 0.34.0 it
 is the package's own version) that the Python side checks on import. A wheel always carries a matching pair; the check exists
 for source builds and for `CURLPRO_LIBRARY`, which points the package at a
 library of your own. A mismatch raises at import time with the rebuild command
@@ -96,13 +96,13 @@ assembly serves HTTP/1.1, HTTP/2 and HTTP/3 — there is one copy of the rules.
 
 ## 4. Sessions: every parameter
 
-`curlpro.Session(impersonate="chrome-157-windows", **options)`. Every option
+`curlpro.Session(impersonate="chrome-158-windows", **options)`. Every option
 has a default that reproduces a browser; the table says what changes when you
 touch it.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `impersonate` | `chrome-157-windows` | the profile name, the newest Chrome captured whole (`chrome-151-windows` through 0.16.0, `chrome-155-windows` in 0.17 and 0.18, `chrome-156-windows` from 0.19 to 0.22); `list_profiles()` has all 355 (and loads them first, like every profile function, since 0.15.2), `list_profiles(measured=True)` the 56 captured whole |
+| `impersonate` | `chrome-158-windows` | the profile name, the newest Chrome captured whole (`chrome-151-windows` through 0.16.0, `chrome-155-windows` in 0.17 and 0.18, `chrome-156-windows` from 0.19 to 0.22, `chrome-157-windows` from 0.34 to 0.38); `list_profiles()` has all 355 (and loads them first, like every profile function, since 0.15.2), `list_profiles(measured=True)` the 56 captured whole |
 | `verify` | `True` | `True` — system roots; a PEM path — trust only that root; `False` — no verification |
 | `cert` | `None` | `(certificate, key)` paths for mutual TLS |
 | `trust_env` | `True` | take the proxy from `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`, honouring `NO_PROXY`; an explicit `proxy` always wins |

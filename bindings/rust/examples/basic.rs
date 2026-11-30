@@ -3,7 +3,7 @@ use std::io::Read;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("libcurlpro {}", curlpro::version()?);
-    let s = curlpro::Session::new("chrome-156-windows")?;
+    let s = curlpro::Session::new("chrome-158-windows")?;
     println!("ja4 offline:   {}", s.fingerprint("https://tls.peet.ws/")?["ja4"]);
 
     let r = s.get("https://tls.peet.ws/api/clean")?;

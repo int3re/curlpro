@@ -9,7 +9,15 @@ when its registry token is in the secrets ([bindings/README.md](../bindings/READ
 
 The first release was **0.2.0, 5 September 2026**:
 [pypi.org/project/curlpro](https://pypi.org/project/curlpro/). The current one is
-**0.38.1** — a patch: the newest browsers. Captured on the stand:
+**0.39.0** — a minor for one change: the default profile is
+`chrome-158-windows` (Chrome 158.0.8127.88, captured whole on 2026-11-29),
+where 0.34 to 0.38 had `chrome-157-windows`. The two send the same ClientHello,
+HTTP/2 frames and header sets; what differs on the wire is the User-Agent's
+major, the brands (`"Chromium";v="158", "Not.A/Brand";v="24"`) and the identity
+pool's builds. A caller who names a profile sees no change. The bindings'
+examples and the cross-language JA4 check name `chrome-158-windows` too
+(they had named 156). Nothing new in the ABI. 355 profiles, 56 captured.
+Before it, **0.38.1** — a patch: the newest browsers. Captured on the stand:
 `chrome-158-windows` (158.0.8127.88, 157's hello, frames, header sets,
 resources and cache behaviour), `firefox-160-windows` and `firefox-161-windows`
 (159's hello and header sets), `opera-141-windows` (141.0.6089.33 on Chromium
@@ -23,7 +31,7 @@ only the viewport hints its values carry (it had added `viewport-width` from
 `sec-ch-viewport-width`). `curlpro capture` stops the browser it ran —
 Firefox re-executes itself on a fresh profile and outlived the run — and keeps
 the parent's header order when the browser sends a header the parent does not.
-Nothing new in the ABI; the default stays `chrome-157-windows`. 355 profiles,
+Nothing new in the ABI; the default stayed `chrome-157-windows`. 355 profiles,
 56 captured.
 Before it, **0.38.0** — a minor, with 0.37's changes in it (0.37 was never released on
 its own): the fifth and sixth lists of a transparent proxy. `alt_svc: false`

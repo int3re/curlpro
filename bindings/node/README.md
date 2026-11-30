@@ -11,7 +11,7 @@ CURLPRO_LIBRARY=../../dist/curlpro.dll CURLPRO_PROFILES=../../profiles node exam
 ```js
 const { Session, CurlproError } = require('curlpro');
 
-const s = new Session('chrome-156-windows');
+const s = new Session('chrome-158-windows');
 console.log(s.fingerprint('https://example.com/').ja4);   // offline
 
 const r = await s.get('https://example.com/', { headers: { 'accept-language': 'en' } });

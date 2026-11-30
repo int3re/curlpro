@@ -5,7 +5,7 @@ name: bindings
 #
 # What is checked is the library's one promise across languages: the same
 # profile sends the same fingerprint. Each binding prints the offline JA4 of
-# chrome-156-windows (no network, so no flaky oracle), and
+# chrome-158-windows (no network, so no flaky oracle), and
 # scripts/bindings-agree.sh compares them with the Go package. BINDINGS_STRICT
 # turns a missing toolchain into a failure — a runner image that loses PHP
 # must not quietly drop the PHP binding from the check.

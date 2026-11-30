@@ -7,7 +7,7 @@ use Curlpro\Library;
 use Curlpro\Session;
 
 echo 'libcurlpro ', Library::version(), "\n";
-$s = new Session('chrome-156-windows');
+$s = new Session('chrome-158-windows');
 echo 'ja4 offline:   ', $s->fingerprint('https://tls.peet.ws/')['ja4'], "\n";
 
 $r = $s->get('https://tls.peet.ws/api/clean');

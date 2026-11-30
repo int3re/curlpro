@@ -11,7 +11,7 @@ not wrapped yet (the ABI has them: docs/C-ABI.md).
 ```php
 require 'vendor/autoload.php';   // or src/curlpro.php
 
-$s = new Curlpro\Session('chrome-156-windows');
+$s = new Curlpro\Session('chrome-158-windows');
 echo $s->fingerprint('https://example.com/')['ja4'], "\n";   // offline
 
 $r = $s->get('https://example.com/', ['headers' => ['accept-language' => 'en']]);

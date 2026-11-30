@@ -2,7 +2,7 @@
 # Every binding must send the same fingerprint: the whole point of the library
 # is that the profile, not the language, decides what goes on the wire.
 #
-# Each binding prints the offline JA4 of chrome-156-windows for
+# Each binding prints the offline JA4 of chrome-158-windows for
 # https://example.com/ (no network); the Go package is the reference. A binding
 # whose toolchain is missing is skipped locally and fails in CI
 # (BINDINGS_STRICT=1), so a matrix runner cannot quietly drop a language.
@@ -34,7 +34,7 @@ run_go() { go run ./bindings/go/ja4; }
 run_python() { PYTHONPATH=python python -c "
 import os, curlpro
 curlpro.load_profiles(os.environ['CURLPRO_PROFILES'])
-with curlpro.Session('chrome-156-windows') as s:
+with curlpro.Session('chrome-158-windows') as s:
     print(s.fingerprint('https://example.com/').ja4)"; }
 run_dotnet() { dotnet run --project bindings/dotnet/Example -v q -nologo ${DOTNET_TFM:+-p:CurlproTfm=$DOTNET_TFM} -- --ja4; }
 run_node() { (cd bindings/node && { [ -d node_modules/koffi ] || npm install --no-audit --no-fund --silent >/dev/null; } && node ja4.js); }

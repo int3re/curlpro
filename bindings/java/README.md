@@ -5,7 +5,7 @@ final since JDK 22). No JNI, no native glue, no dependencies (a small JSON
 reader is included).
 
 ```java
-try (var s = new Session("chrome-156-windows")) {
+try (var s = new Session("chrome-158-windows")) {
     System.out.println(s.fingerprint("https://example.com/").get("ja4"));   // offline
 
     Response r = s.get("https://example.com/");

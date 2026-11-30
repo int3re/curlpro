@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
     if (!envelope_ok("load profiles", loaded)) { curlpro_free(loaded); return 1; }
     curlpro_free(loaded);
 
-    char *s = curlpro_session_new("{\"profile\":\"chrome-156-windows\",\"timeout_ms\":20000}");
+    char *s = curlpro_session_new("{\"profile\":\"chrome-158-windows\",\"timeout_ms\":20000}");
     if (!envelope_ok("session_new", s)) { curlpro_free(s); return 1; }
     curlpro_handle session = json_int(s, "session");
     curlpro_free(s);
