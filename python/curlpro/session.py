@@ -10,7 +10,7 @@ import sys
 import threading
 import time
 import traceback
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping, TypedDict
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, Mapping, TypedDict
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from ._ffi import _call, call_framed, encode
@@ -821,6 +821,15 @@ def _note_hook_failure(exc: BaseException, hook: Any, hook_exc: BaseException) -
     traceback.print_exception(type(hook_exc), hook_exc, hook_exc.__traceback__)
 
 
+
+def _post_quantum(value: Any) -> bool | str:
+    """``post_quantum``: True, False or "mlkem" — anything else is a mistake
+    the library would refuse, said here with the choices."""
+    if value is True or value is False or value == "mlkem":
+        return value
+    from .errors import ConfigurationError
+    raise ConfigurationError(f"post_quantum={value!r}: True, False or \"mlkem\"")
+
 class Session:
     """A session with one profile and reused connections.
 
@@ -888,7 +897,17 @@ class Session:
         with post-quantum key agreement switched off by policy. JA4 is
         unchanged, JA3 and the size move: a ~1.9 KB hello that spans two TCP
         segments becomes one that fits in one. On by default, because the
-        browser sends the share
+        browser sends the share. ``"mlkem"`` (0.40) does the opposite for a
+        profile whose browser predates ML-KEM: Chrome 124–130's
+        X25519Kyber768Draft00 is renamed X25519MLKEM768, and a hello with no
+        hybrid group (Chrome 98–123, Chrome 131 for Android) gets it first in
+        ``supported_groups`` and ``key_share``, as Chrome 131+ sends it. Some
+        anti-bots (ServicePipe) refuse every hello without ML-KEM; the price
+        is a hello the profile's version never sent, which a check of the
+        User-Agent's version against the TLS can see —
+        ``fingerprint().hello_edits`` lists the edit and :func:`audit`
+        reports ``hello_not_the_browsers``. A profile that sends ML-KEM
+        itself is left as it is
     :param resume: reuse TLS session tickets, as a browser does. A browser
         talking to one host resumes constantly, and a client that never
         resumes is an observable anomaly that no fingerprint measures —
@@ -1021,7 +1040,7 @@ class Session:
         max_redirects: int = 20,
         cookies: bool = True,
         force_http1: bool = False,
-        post_quantum: bool = True,
+        post_quantum: bool | Literal["mlkem"] = True,
         resume: bool = True,
         http3: bool = False,
         alt_svc: bool = True,
@@ -1084,7 +1103,7 @@ class Session:
                     "max_redirects": _count(max_redirects, "max_redirects"),
                     "cookies": cookies,
                     "force_http1": force_http1,
-                    "post_quantum": post_quantum,
+                    "post_quantum": _post_quantum(post_quantum),
                     "resume": resume,
                     "http3": http3,
                     "alt_svc": alt_svc,

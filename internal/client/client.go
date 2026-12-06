@@ -215,6 +215,18 @@ type Options struct {
 	// fits in one. Off by default, because the browser sends the share.
 	DisablePostQuantum bool
 
+	// ForceMLKEM puts X25519MLKEM768 into a hello that lacks it: the
+	// X25519Kyber768Draft00 of Chrome 124–130 is renamed to it (the shares
+	// are the same size), and a hello without a hybrid group gets it first in
+	// supported_groups and key_share, as Chrome 131 and later send it. The
+	// hello is then no longer the one the profile's browser sent: ServicePipe
+	// refuses every hello without ML-KEM (Chrome 98–130 among them, 2026-12-07)
+	// and passes them with it, while an anti-bot that compares the
+	// User-Agent's version with the TLS sees a Chrome that never existed —
+	// the fingerprint lists the edit (HelloEdits) and audit() says so. Off by
+	// default; a profile that sends ML-KEM itself is left as it is.
+	ForceMLKEM bool
+
 	// Resume turns on TLS session resumption.
 	//
 	// A browser talking to one host resumes constantly: it keeps the ticket the
@@ -1798,6 +1810,14 @@ func (s *Session) send(r *Request, deadline time.Time) (*http.Response, context.
 	// case depend on what the server negotiated, not on an option.
 	s.applyHeaders(req, r, u, c.proto == "http/1.1")
 	s.noteMode(r)
+	// The HEADERS frame's priority for this request, where the profile
+	// weighs requests by what they are (h2priority.go); a caller's own
+	// H2Priority, set above, stands.
+	if c.h2 != nil && r.H2Priority == nil {
+		if p, ok := s.streamPriority(r, headerValue(req.Header, "priority")); ok {
+			req = req.WithContext(http2.WithHeaderPriority(req.Context(), func(uint32) http2.PriorityParam { return p }))
+		}
+	}
 
 	armHeaders()
 	sent := time.Now()
@@ -2026,6 +2046,9 @@ func (s *Session) handshakeTLS(dialCtx context.Context, raw net.Conn, u *url.URL
 	}
 	if s.opts.DisablePostQuantum {
 		dropPostQuantum(spec)
+	}
+	if s.opts.ForceMLKEM {
+		forceMLKEM(spec)
 	}
 
 	cfg := &utls.Config{

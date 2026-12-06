@@ -72,7 +72,30 @@
       "default": "incremental"
     },
     "hpack_name_index": "scan",
-    "hpack_huffman": "always"
+    "hpack_huffman": "always",
+    "stream_weight": 42,
+    "stream_exclusive": false,
+    "stream_weights": {
+      "navigate": 42,
+      "fetch": 22,
+      "iframe": 22,
+      "style": 22,
+      "style-preload": 42,
+      "script": 22,
+      "script-body": 22,
+      "script-async": 22,
+      "script-defer": 22,
+      "script-preload": 42,
+      "module": 22,
+      "module-preload": 42,
+      "image": 12,
+      "image-css": 23,
+      "icon": 22,
+      "font": 32,
+      "font-preload": 32,
+      "beacon": 2,
+      "prefetch": 2
+    }
   },
   "http3": {},
   "quic": {},

@@ -649,6 +649,22 @@ type HTTP2Spec struct {
 	StreamWeight           *uint16   `json:"stream_weight,omitempty"`
 	StreamExclusive        *bool     `json:"stream_exclusive,omitempty"`
 
+	// StreamWeights is the HEADERS frame's weight (1–256) by what the
+	// request is: "navigate", "fetch", or a kind of the resources section
+	// ("image", "script", "font"…). Firefox weighs a request by its loader's
+	// nsISupportsPriority (Http2StreamBase::SetPriority: 22 minus it, RFC
+	// 7540's count) — 42 a document, 22 a fetch, 12 an image, 32 a font —
+	// and the profile says so per kind. A request whose key is absent takes
+	// stream_weight. Measured on Firefox 160 (2026-12-07, hcapture records
+	// the block since).
+	StreamWeights map[string]uint16 `json:"stream_weights,omitempty"`
+	// StreamWeightUrgency is the weight by the urgency of the request's own
+	// priority header (RFC 9218), u=0 first: Chromium derives both from one
+	// RequestPriority, 256 for u=0 down to 110 for u=4, and a request
+	// without u is urgency 3. It applies on a profile whose navigation set
+	// carries priority; stream_weights, where it names the request, wins.
+	StreamWeightUrgency []uint16 `json:"stream_weight_urgency,omitempty"`
+
 	// PriorityFrames are standalone PRIORITY frames sent right after the
 	// preface, in this order — the dependency tree Firefox built before 2024
 	// (streams 3 to 13, its requests hanging off them). The first request
@@ -1190,6 +1206,21 @@ func (p *Profile) validate() error {
 	if w := p.HTTP2.StreamWeight; w != nil && *w > 256 {
 		return fmt.Errorf("http2.stream_weight %d is out of the 0..256 range", *w)
 	}
+	for key, w := range p.HTTP2.StreamWeights {
+		if w < 1 || w > 256 {
+			return fmt.Errorf("http2.stream_weights[%q] %d is out of the 1..256 range", key, w)
+		}
+	}
+	if u := p.HTTP2.StreamWeightUrgency; u != nil {
+		if len(u) != 8 {
+			return fmt.Errorf("http2.stream_weight_urgency has %d weights: RFC 9218 has eight urgencies, u=0 to u=7", len(u))
+		}
+		for i, w := range u {
+			if w < 1 || w > 256 {
+				return fmt.Errorf("http2.stream_weight_urgency[%d] %d is out of the 1..256 range", i, w)
+			}
+		}
+	}
 	for name, mode := range p.HTTP2.HPACKIndexingPolicy {
 		if name != strings.ToLower(name) || name == "" {
 			return fmt.Errorf("http2.hpack_indexing_policy: %q — names go in lower case, as on the wire", name)
@@ -1378,6 +1409,12 @@ func merge(dst, src *Profile) {
 	}
 	if src.HTTP2.StreamExclusive != nil {
 		dst.HTTP2.StreamExclusive = src.HTTP2.StreamExclusive
+	}
+	if src.HTTP2.StreamWeights != nil {
+		dst.HTTP2.StreamWeights = src.HTTP2.StreamWeights
+	}
+	if src.HTTP2.StreamWeightUrgency != nil {
+		dst.HTTP2.StreamWeightUrgency = src.HTTP2.StreamWeightUrgency
 	}
 	if src.HTTP2.PriorityFrames != nil {
 		dst.HTTP2.PriorityFrames = src.HTTP2.PriorityFrames

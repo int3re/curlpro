@@ -195,7 +195,7 @@ marked "absent = `true`" are the exceptions, read as on when missing.
 | `cookies` | bool | **`true`** (absent: `false`) | keep a cookie jar |
 | `resume` | bool | **`true`** (absent: `false`) | TLS session resumption, as browsers do; `ticket_cache` needs it on |
 | `trust_env` | bool | **`true`** (absent: `false`) | `HTTPS_PROXY`/`NO_PROXY` from the environment |
-| `post_quantum` | bool | absent = `true` | the X25519MLKEM768 key share |
+| `post_quantum` | bool or `"mlkem"` | absent = `true` | the X25519MLKEM768 key share: `true` the profile's own shares, `false` without the hybrid group, `"mlkem"` (0.40) X25519MLKEM768 put into a hello that lacks it — the Kyber draft renamed, else added first — named in the fingerprint's `hello_edits`. Any other value is `configuration` |
 | `alt_svc` | bool | absent = `true` | follow HTTP/3's advertisements: an `Alt-Svc` header, an HTTPS record's `alpn=h3`. `false`: no HTTP/3 unless asked — `http3`, a request's `protocol: "h3"` — every connection TCP (the record too since 0.37) |
 | `keep_alive` | bool | absent = `true` | reuse connections |
 | `samesite` | bool | absent = `true` | apply SameSite rules to cookies |
@@ -227,7 +227,7 @@ marked "absent = `true`" are the exceptions, read as on when missing.
 | Call | `data` |
 |---|---|
 | `curlpro_session_close(s)` | — |
-| `curlpro_session_fingerprint(s, url)` | `profile`, `ja3`, `ja3n`, `ja4`, `ja4_r`, `akamai`, `ciphers`, `extensions`, `alpn`, … — computed, nothing is sent |
+| `curlpro_session_fingerprint(s, url)` | `profile`, `ja3`, `ja3n`, `ja4`, `ja4_r`, `akamai`, `ciphers`, `extensions`, `alpn`, … and `hello_edits` (0.40: what `post_quantum: "mlkem"` changed in the profile's hello) — computed, nothing is sent |
 | `curlpro_session_preview(s, spec)` | `{names, headers}`; with `"preflight":true` also `needed`. `spec` takes the request fields below except the body |
 | `curlpro_session_set_header(s, name, value)` | `{headers}` |
 | `curlpro_session_remove_header(s, name)` | `{removed, headers}` |

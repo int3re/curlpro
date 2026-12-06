@@ -218,8 +218,8 @@ Go structures in `internal/profile` is rejected. Implemented today: `tls` —
 `raw_client_hello`, `client_hello_spec`, `cipher_suites`, `compression_methods`,
 `extensions`, `signature_algorithms`, `alpn`, `permute_extensions`; `http1` —
 `order`, `connection`; `http2` — `settings`, `connection_window_update`,
-`pseudo_order`, `stream_weight`, `stream_exclusive`, `priority_frames`,
-`hpack_indexing_policy`, `hpack_name_index`, `hpack_huffman`, `disable_cookie_split`, `data_frame_max_size`; `http3` — `settings`,
+`pseudo_order`, `stream_weight`, `stream_exclusive`, `stream_weights`,
+`stream_weight_urgency`, `priority_frames`, `hpack_indexing_policy`, `hpack_name_index`, `hpack_huffman`, `disable_cookie_split`, `data_frame_max_size`; `http3` — `settings`,
 `settings_order`, `pseudo_order`, `send_grease_frame`, `priority_param`; `quic` —
 `parrot`, `connection_options`, `send_initial_rtt`,
 `legacy_version_information_id`, `grease_version_first`; `headers` —
@@ -301,6 +301,8 @@ all.
 | `priority_frames` | standalone PRIORITY frames after the preface, in order: `[{stream_id, weight, exclusive, depends_on}]`, the weight as declared (1–256). The streams are odd and rising; the first request takes the stream after the last (Firefox before 2024: 3–13, then 15). The Akamai string lists them as `stream:exclusive:depends_on:weight` |
 | `header_priority` | PRIORITY on the HEADERS frame: `{stream_dep, exclusive, weight}` |
 | `stream_weight`, `stream_exclusive` | the priority on the HEADERS frame. ⚠ on the wire the weight is one less (RFC 7540): Chrome 256, Firefox 42. **Zero means "do not send"**: that is how Safari behaves. An absent field hands the decision to the library, and its default (255, exclusive) is right only for Chrome |
+| `stream_weights` | the HEADERS weight (1–256) by what the request is: `"navigate"`, `"fetch"`, or a kind of the `resources` section; a request whose key is absent takes `stream_weight`. Firefox weighs by its loader's priority (`Http2StreamBase::SetPriority`, 22 minus it): 42 a document or a preload, 22 a fetch, a frame, a script or a stylesheet, 32 a font, 12 an image, 23 a CSS image, 2 a beacon or a prefetch — measured on Firefox 160 and 161 (0.40) |
+| `stream_weight_urgency` | eight weights, the HEADERS weight by the urgency of the request's own `priority` header (RFC 9218, u=0 first; no `u` is 3), on a profile whose navigation set carries `priority`: Chromium derives both from one RequestPriority — `[256, 220, 183, 147, 110, 74, 37, 1]`, measured on Chrome 158 (0.40). Concurrent streams in Chrome also depend on the newest open one of the same or a higher priority; that chain is not reproduced |
 | `no_rfc7540_priorities` | Safari 26 |
 | `pseudo_order` | `[":method", ":authority", ":scheme", ":path"]` |
 | `header_order` | the order of the ordinary headers |
@@ -315,6 +317,13 @@ recorded blocks came out different in 114 fields of Chrome's 203 and 89 of
 Firefox's 114; now `TestTheHeaderBlocksMatchTheBrowsers` holds both to the
 record. Not reproduced: Firefox writes a field larger than half the table as
 a literal without indexing, where Go's rule indexes anything that fits.
+
+The HEADERS priority per request: the four Gecko roots carry
+`stream_weights` (Firefox 155 also its navigation's 42, not exclusive, which
+it had lacked), and the six Chromium roots of the profiles that write a
+`priority` header — Chrome 123, 124, 131, 133 and 150 for macOS, 151 for
+Windows — `stream_weight_urgency`. A Chrome that writes no `priority` keeps its
+one `stream_weight` on everything.
 
 | `disable_cookie_split` | `true` sends Cookie as one field; by default it goes as crumbs, one field per pair, as browsers send it. A request's `headers_raw` sends its Cookie fields as given either way |
 | `data_frame_max_size` | the largest DATA frame of a request body (below the server's `SETTINGS_MAX_FRAME_SIZE`) |

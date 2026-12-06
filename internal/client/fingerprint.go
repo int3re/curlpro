@@ -107,6 +107,11 @@ type Fingerprint struct {
 	// reports it: nothing such a profile sends was seen on the wire by this
 	// project.
 	Source *profile.SourceSpec `json:"source,omitempty"`
+
+	// HelloEdits names what a session option changed in the profile's
+	// ClientHello so that it is no longer the browser's (post_quantum
+	// "mlkem"); the audit reports it.
+	HelloEdits []string `json:"hello_edits,omitempty"`
 }
 
 // Fingerprint computes what this session looks like on the wire.
@@ -150,6 +155,15 @@ func (s *Session) Fingerprint(rawURL string) (Fingerprint, error) {
 	if s.opts.DisablePostQuantum {
 		dropPostQuantum(spec)
 	}
+	var edits []string
+	if s.opts.ForceMLKEM {
+		switch forceMLKEM(spec) {
+		case "renamed":
+			edits = append(edits, "post_quantum=mlkem: X25519Kyber768Draft00 renamed X25519MLKEM768")
+		case "added":
+			edits = append(edits, "post_quantum=mlkem: X25519MLKEM768 added to supported_groups and key_share")
+		}
+	}
 
 	tls, err := fingerprint.FromSpec(spec, u.Hostname())
 	if err != nil {
@@ -175,6 +189,7 @@ func (s *Session) Fingerprint(rawURL string) (Fingerprint, error) {
 		// GREASE are drawn afresh, so two calls differ in those bytes and
 		// agree in everything a fingerprint hashes.
 		ClientHello: tls.Raw,
+		HelloEdits:  edits,
 	}
 
 	var pairs, pairsH1 []fingerprint.HeaderKV

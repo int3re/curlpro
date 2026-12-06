@@ -16,7 +16,7 @@ not here fails that test.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Iterable, Mapping, TypedDict
+from typing import TYPE_CHECKING, Any, Iterable, Literal, Mapping, TypedDict
 
 if TYPE_CHECKING:
     from .expect import Expect
@@ -82,7 +82,7 @@ class _OneOffRest(_Common, total=False):
     rollback_cookies: bool
     force_http1: bool
     http3: bool
-    post_quantum: bool
+    post_quantum: bool | Literal["mlkem"]
 
 
 class OneOffKwargs(_OneOffRest, total=False):

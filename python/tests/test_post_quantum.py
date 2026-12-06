@@ -57,3 +57,46 @@ def test_two_sessions_of_one_profile_still_compare_equal():
         fa, fb = a.fingerprint(), b.fingerprint()
     assert fa.client_hello != fb.client_hello
     assert fa.diff(fb) == {}
+
+
+# post_quantum="mlkem" (0.40): ServicePipe refuses every hello without ML-KEM —
+# Chrome 98 to 130 among them, as those versions really sent it — and lets
+# them through with it (issues-5, 2026-12-07). The option puts it in.
+@pytest.mark.parametrize("profile,before", [
+    ("chrome-120-windows", None),           # X25519 alone: the group is added
+    ("chrome-128-windows", "6399"),         # the Kyber draft: renamed
+    ("chrome-131-android", None),
+])
+def test_mlkem_goes_into_a_hello_without_it(profile, before):
+    with curlpro.Session(profile) as a, curlpro.Session(profile, post_quantum="mlkem") as b:
+        fa, fb = a.fingerprint(), b.fingerprint()
+        codes_a = [f.code for f in curlpro.audit(a)]
+        codes_b = [f.code for f in curlpro.audit(b)]
+    assert "11ec" not in fa.curves and "11ec" in fb.curves
+    if before:
+        assert before in fa.curves and before not in fb.curves
+    # First after GREASE, where Chrome 131 puts it.
+    real = [c for c in fb.curves if int(c, 16) & 0x0F0F != 0x0A0A]
+    assert real[0] == "11ec", fb.curves
+    assert len(fb.client_hello) > 1460
+    assert fb.hello_edits and not fa.hello_edits, "the fingerprint names the edit"
+    assert "hello_not_the_browsers" in codes_b and "hello_not_the_browsers" not in codes_a
+
+
+def test_mlkem_leaves_a_hello_that_has_it():
+    with curlpro.Session("chrome-158-windows") as a, curlpro.Session("chrome-158-windows", post_quantum="mlkem") as b:
+        fa, fb = a.fingerprint(), b.fingerprint()
+        codes = [f.code for f in curlpro.audit(b)]
+    assert fa.diff(fb) == {} and not fb.hello_edits
+    assert "hello_not_the_browsers" not in codes
+
+
+def test_mlkem_handshakes():
+    with RawHeaderServer(persistent=True) as srv:
+        with curlpro.Session("chrome-120-windows", verify=False, force_http1=True, post_quantum="mlkem") as s:
+            assert s.get(srv.url).status == 200
+
+
+def test_post_quantum_takes_three_values():
+    with pytest.raises(curlpro.ConfigurationError):
+        curlpro.Session("chrome-158-windows", post_quantum="kyber")

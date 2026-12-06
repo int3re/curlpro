@@ -179,7 +179,11 @@
       "default": "incremental"
     },
     "hpack_name_index": "scan",
-    "hpack_huffman": "always"
+    "hpack_huffman": "always",
+    "stream_weights": {
+      "navigate": 42,
+      "fetch": 22
+    }
   },
   "headers": {
     "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0",

@@ -164,6 +164,20 @@ type record struct {
 	// encoded, in order (internal/hpackwire): what http2.hpack_indexing_policy
 	// reproduces. A table size update is an entry of its own.
 	HPACK []string `json:"hpack,omitempty"`
+	// H2Priority is the HEADERS frame's priority block (RFC 7540 §6.2), on
+	// every HTTP/2 request: whether the PRIORITY flag was set and, if it was,
+	// the weight as RFC 7540 counts it (1–256), the stream it depends on and
+	// whether exclusively — what http2.stream_weight and stream_exclusive
+	// reproduce. Recorded since 2026-12-07: before it no stand saw this block,
+	// and the Firefox profiles sent Chrome's (issues-5).
+	H2Priority *h2Priority `json:"h2_priority,omitempty"`
+}
+
+type h2Priority struct {
+	Flag      bool   `json:"flag"`
+	Weight    int    `json:"weight,omitempty"`
+	DependsOn uint32 `json:"depends_on"`
+	Exclusive bool   `json:"exclusive"`
 }
 
 type srv struct {
@@ -880,6 +894,12 @@ func (s *srv) serveH2(c net.Conn, resumed bool, hello []byte, connID int) {
 			_ = fr.WritePing(true, f.Data)
 		case *http2.MetaHeadersFrame:
 			r := record{Proto: "h2", Resumed: resumed, Conn: connID, HPACK: hpackwire.Reps(tap.Take(f.StreamID))}
+			r.H2Priority = &h2Priority{Flag: f.HasPriority()}
+			if r.H2Priority.Flag {
+				r.H2Priority.Weight = int(f.Priority.Weight) + 1
+				r.H2Priority.DependsOn = f.Priority.StreamDep
+				r.H2Priority.Exclusive = f.Priority.Exclusive
+			}
 			if answered == 0 && len(hello) > 0 {
 				r.ClientHello = base64.StdEncoding.EncodeToString(hello)
 			}
@@ -923,6 +943,14 @@ func (s *srv) serveH2(c net.Conn, resumed bool, hello []byte, connID int) {
 				fmt.Fprintf(os.Stderr, "conn c%d: client GOAWAY after %d requests: %v\n", connID, answered, f.ErrCode)
 			}
 			return
+		case *http2.PriorityFrame:
+			// RFC 7540 PRIORITY frames — Firefox's dependency tree of old,
+			// http2.priority_frames in a profile.
+			s.note(fmt.Sprintf("h2 PRIORITY frame: stream %d depends on %d, exclusive %v, weight %d",
+				f.StreamID, f.StreamDep, f.Exclusive, int(f.Weight)+1))
+		case *http2.UnknownFrame:
+			// 0x10 is RFC 9218's PRIORITY_UPDATE.
+			s.note(fmt.Sprintf("h2 frame of type 0x%x on stream %d: %q", uint8(f.Type), f.StreamID, f.Payload()))
 		}
 	}
 }

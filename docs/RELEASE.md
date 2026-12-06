@@ -9,7 +9,25 @@ when its registry token is in the secrets ([bindings/README.md](../bindings/READ
 
 The first release was **0.2.0, 5 September 2026**:
 [pypi.org/project/curlpro](https://pypi.org/project/curlpro/). The current one is
-**0.39.0** — a minor for one change: the default profile is
+**0.40.0** — a minor, for a new value in the ABI. The HTTP/2 HEADERS frame's
+priority is the browser's on every request. The Firefox profiles from 155 had sent Chrome's — weight 256,
+exclusive, fhttp's default where a profile named none — and the others one
+weight for everything, where Firefox weighs a request by its loader (42 a
+document, 22 a fetch, 12 an image, 32 a font, never exclusive) and Chrome by
+the urgency of its `priority` header (256 for u=0 to 110 for u=4,
+exclusive). Reported against ServicePipe, which let a live Firefox 160
+through and refused every Firefox profile; with the fix `firefox-155`, `157`
+and `160`, refused before, pass, and `161` with them. `cmd/hcapture` records the block now
+(`h2_priority`), and the profiles carry it as data: `http2.stream_weights`
+and `stream_weight_urgency`, which an older library refuses — the profile
+format, and a bundle's `min_abi`, is 0.40.0. The same anti-bot refuses every
+hello without ML-KEM — Chrome 98 to 130 and Chrome 131 for Android among them,
+the hellos those versions really sent — and lets them through with it:
+`post_quantum="mlkem"` renames Chrome 124–130's Kyber draft and adds the
+group where there is none, the profiles themselves unchanged, and the
+fingerprint (`hello_edits`) and `audit()` (`hello_not_the_browsers`) say the
+hello is no longer the browser's. 355 profiles, 56 captured.
+Before it, **0.39.0** — a minor for one change: the default profile is
 `chrome-158-windows` (Chrome 158.0.8127.88, captured whole on 2026-11-29),
 where 0.34 to 0.38 had `chrome-157-windows`. The two send the same ClientHello,
 HTTP/2 frames and header sets; what differs on the wire is the User-Agent's

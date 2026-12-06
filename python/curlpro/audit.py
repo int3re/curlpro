@@ -116,6 +116,7 @@ def _audit(fp: Any, persona: Any, mode: str | None = None) -> list[Finding]:
     out += _check_referer(pairs, data.get("url", ""))
     out += _check_derived_fetch(profile, data, mode)
     out += _check_transcribed(profile, data)
+    out += _check_hello_edits(profile, data)
 
     order = {level: i for i, level in enumerate(LEVELS)}
     out.sort(key=lambda f: order[f.level])
@@ -422,6 +423,29 @@ def _check_transcribed(profile: str, data: dict) -> list[Finding]:
              "trust: nothing this profile sends was seen on the wire by this project"),
         fix="prefer a captured profile of the same family — capabilities(name)['measured'] "
             "is True for those — or capture this version with curlpro capture")]
+
+
+def _check_hello_edits(profile: str, data: dict) -> list[Finding]:
+    """A session option changed the profile's ClientHello into one its browser
+    never sent: ``post_quantum="mlkem"`` on a Chrome before 131.
+
+    The trade is deliberate — an anti-bot that refuses every hello without
+    ML-KEM lets it through — and so is the risk: a check of the User-Agent's
+    version against the TLS sees a Chrome N with a key share Chrome N did not
+    offer. Reported whatever the mode, as it is in every connection.
+    """
+    edits = data.get("hello_edits") or []
+    if not edits:
+        return []
+    return [Finding(
+        code="hello_not_the_browsers",
+        level="medium",
+        what=f"profile {profile}: {'; '.join(edits)}",
+        why="the ClientHello is no longer the one this browser version sent: an anti-bot that "
+            "compares the User-Agent's version with the TLS sees a combination no browser made",
+        fix="a profile whose browser sends ML-KEM itself (Chrome 131 and later, Firefox 132 and "
+            "later) needs no edit; keep post_quantum=\"mlkem\" for the old ones only where a "
+            "site refuses their own hello")]
 
 
 def _origin_of(url: str) -> str:

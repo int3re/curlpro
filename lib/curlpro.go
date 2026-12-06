@@ -263,7 +263,11 @@ func curlpro_free(s *C.char) {
 // without a pool answers only the viewport hints its values carry.
 // 0.39.0: a minor for the default alone — chrome-158-windows, the newest
 // Chrome captured whole; nothing new in the ABI.
-const Version = "0.39.0"
+// 0.40.0: the HTTP/2 HEADERS priority per request as Firefox and Chrome set
+// it (http2.stream_weights, stream_weight_urgency; the profile format is
+// 0.40.0 for them), and post_quantum "mlkem" — X25519MLKEM768 in a hello
+// that lacks it, with the edit named in the fingerprint (hello_edits).
+const Version = "0.40.0"
 
 //export curlpro_version
 func curlpro_version() *C.char {
@@ -436,14 +440,16 @@ type sessionConfig struct {
 	MaxRedirects       int        `json:"max_redirects"`
 	Cookies            bool       `json:"cookies"`
 	ForceHTTP1         bool       `json:"force_http1"`
-	// PostQuantum is a pointer because a missing field means "send the share".
-	PostQuantum       *bool `json:"post_quantum"`
-	Resume            bool  `json:"resume"`
-	HTTP3             bool  `json:"http3"`
-	MaxIdleConns      int   `json:"max_idle_conns"`
-	IdleConnTimeoutMS int   `json:"idle_conn_timeout_ms"`
-	ConnectTimeoutMS  int   `json:"connect_timeout_ms"`
-	ResponseTimeoutMS int   `json:"response_timeout_ms"`
+	// PostQuantum: absent or true sends the profile's own key shares, false
+	// drops the hybrid group, "mlkem" puts X25519MLKEM768 into a hello that
+	// lacks it (0.40).
+	PostQuantum       json.RawMessage `json:"post_quantum"`
+	Resume            bool            `json:"resume"`
+	HTTP3             bool            `json:"http3"`
+	MaxIdleConns      int             `json:"max_idle_conns"`
+	IdleConnTimeoutMS int             `json:"idle_conn_timeout_ms"`
+	ConnectTimeoutMS  int             `json:"connect_timeout_ms"`
+	ResponseTimeoutMS int             `json:"response_timeout_ms"`
 	// Decompress: absent or true decodes bodies, false hands them over as
 	// they came (Content-Encoding and Content-Length kept).
 	Decompress *bool `json:"decompress"`
@@ -585,6 +591,17 @@ func curlpro_session_new(cfg *C.char) (out *C.char) {
 		return respond(nil, client.CodeError(client.CodeConfiguration,
 			fmt.Errorf("dial %q: \"caller\" or absent", c.Dial)))
 	}
+	var noPQ, mlkem bool
+	switch pq := strings.TrimSpace(string(c.PostQuantum)); pq {
+	case "", "null", "true":
+	case "false":
+		noPQ = true
+	case `"mlkem"`:
+		mlkem = true
+	default:
+		return respond(nil, client.CodeError(client.CodeConfiguration,
+			fmt.Errorf("post_quantum %s: true, false or \"mlkem\"", pq)))
+	}
 	s, err := client.New(p, client.Options{
 		Dialer:                dialer,
 		DialUDP:               dialUDP,
@@ -597,7 +614,8 @@ func curlpro_session_new(cfg *C.char) (out *C.char) {
 		MaxRedirects:          c.MaxRedirects,
 		Cookies:               c.Cookies,
 		ForceHTTP1:            c.ForceHTTP1,
-		DisablePostQuantum:    c.PostQuantum != nil && !*c.PostQuantum,
+		DisablePostQuantum:    noPQ,
+		ForceMLKEM:            mlkem,
 		Resume:                c.Resume,
 		HTTP3:                 c.HTTP3,
 		ConnectTimeout:        time.Duration(c.ConnectTimeoutMS) * time.Millisecond,

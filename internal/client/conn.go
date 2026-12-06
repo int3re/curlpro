@@ -566,6 +566,67 @@ func dropPostQuantum(spec *utls.ClientHelloSpec) bool {
 	return removed
 }
 
+// forceMLKEM puts X25519MLKEM768 into the hello — see Options.ForceMLKEM.
+// It renames the Kyber draft group where there is one, else adds the group
+// after a leading GREASE in supported_groups and its share after the GREASE
+// share in key_share, the share left empty for uTLS to generate. Reports
+// what it did: "renamed", "added" or "" when the hello already had ML-KEM or
+// has no key_share at all (a TLS 1.2 client). New slices, as in
+// dropPostQuantum: an extension-list profile hands over slices it owns.
+func forceMLKEM(spec *utls.ClientHelloSpec) string {
+	var curves *utls.SupportedCurvesExtension
+	var shares *utls.KeyShareExtension
+	for _, e := range spec.Extensions {
+		switch ext := e.(type) {
+		case *utls.SupportedCurvesExtension:
+			curves = ext
+		case *utls.KeyShareExtension:
+			shares = ext
+		}
+	}
+	if curves == nil || shares == nil {
+		return ""
+	}
+	for _, c := range curves.Curves {
+		if c == utls.X25519MLKEM768 {
+			return ""
+		}
+	}
+	renamed := false
+	cs := make([]utls.CurveID, 0, len(curves.Curves)+1)
+	for _, c := range curves.Curves {
+		if c == utls.X25519Kyber768Draft00 {
+			c, renamed = utls.X25519MLKEM768, true
+		}
+		cs = append(cs, c)
+	}
+	ks := make([]utls.KeyShare, 0, len(shares.KeyShares)+1)
+	for _, k := range shares.KeyShares {
+		if k.Group == utls.X25519Kyber768Draft00 {
+			k = utls.KeyShare{Group: utls.X25519MLKEM768}
+		}
+		ks = append(ks, k)
+	}
+	if renamed {
+		curves.Curves, shares.KeyShares = cs, ks
+		return "renamed"
+	}
+	at := 0
+	if len(cs) > 0 && isGREASECurve(cs[0]) {
+		at = 1
+	}
+	cs = append(cs[:at], append([]utls.CurveID{utls.X25519MLKEM768}, cs[at:]...)...)
+	at = 0
+	if len(ks) > 0 && isGREASECurve(ks[0].Group) {
+		at = 1
+	}
+	ks = append(ks[:at], append([]utls.KeyShare{{Group: utls.X25519MLKEM768}}, ks[at:]...)...)
+	curves.Curves, shares.KeyShares = cs, ks
+	return "added"
+}
+
+func isGREASECurve(c utls.CurveID) bool { return uint16(c)&0x0f0f == 0x0a0a }
+
 // alpnFromProfile takes the ALPN list out of a profile.
 //
 // For raw_client_hello profiles the extensions field is empty — there ALPN is

@@ -139,7 +139,7 @@ __all__ = [
     "solvers",
 ]
 
-__version__ = "0.39.0"
+__version__ = "0.40.0"
 
 try:  # an installed distribution is the authority; a source checkout has none
     from importlib.metadata import version as _dist_version

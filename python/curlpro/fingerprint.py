@@ -208,6 +208,14 @@ class Fingerprint:
         captured profile."""
         return self._d.get("source") or None
 
+    @property
+    def hello_edits(self) -> list[str]:
+        """What a session option changed in the profile's ClientHello, so that
+        it is no longer the one the browser sent — ``post_quantum="mlkem"`` on
+        a browser before ML-KEM. Empty when the hello is the profile's. The
+        audit reports it as ``hello_not_the_browsers``."""
+        return list(self._d.get("hello_edits") or [])
+
     def to_dict(self) -> dict[str, Any]:
         """Everything as plain data — serialisable, storable, comparable."""
         return dict(self._d)

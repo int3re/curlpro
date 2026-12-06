@@ -655,6 +655,19 @@ to any non-browser client:
   `size=<n>`. That is what a decoder throws away and an anti-bot can read;
   `capture/hpack/` holds Chrome 156's and Firefox 159's, and
   `TestTheHeaderBlocksMatchTheBrowsers` holds curlpro's encoder to them.
+  Since 2026-12-07 every HTTP/2 record carries `h2_priority` too — the
+  HEADERS frame's priority block: `flag` (whether the PRIORITY flag was set)
+  and the `weight` (1–256), `depends_on` and `exclusive` — and PRIORITY and
+  PRIORITY_UPDATE frames are logged as notes. No stand had recorded the block
+  before: `curlpro capture` takes the priority only from what the echo server
+  reports, which for Firefox was nothing, so the Firefox profiles from 155
+  went out with fhttp's default — Chrome's 256, exclusive — and the earlier
+  ones with one weight for every request. Firefox weighs by the loader (42 a
+  document, 22 a fetch, 12 an image, 32 a font), never exclusive; Chrome by
+  the urgency of its `priority` header (256 to 110), exclusive. They are the
+  profiles' `http2.stream_weights` and `stream_weight_urgency`, and
+  `TestStreamPriorityReplaysStand` holds them to `capture/subres/chrome-158-h2.json`
+  and `firefox-161-h2.json`. A new capture of either browser goes there too.
   Firefox ran headless against the stand started without `-auto`, from a
   throwaway profile with the stand's `cert_override.txt` line and
   `-extra-cookies hmid=0123456789abcd,h20=0123456789abcdef,hlong=…`: crumbs of

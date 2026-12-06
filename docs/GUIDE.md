@@ -115,7 +115,7 @@ touch it.
 | `allow_redirects`, `max_redirects` | `True`, `20` | follow 3xx; the chain is in `r.history` |
 | `cookies` | `True` | the jar shared by the session's requests |
 | `force_http1` | `False` | offer `http/1.1` alone in ALPN. This changes JA4 (two characters of it), legitimately: a browser without h2 looks like that |
-| `post_quantum` | `True` | `False` drops X25519MLKEM768 and its 1216-byte key share: the hello of a browser with post-quantum key agreement off by policy. JA4 stays, JA3 and the size move, the hello fits one TCP segment |
+| `post_quantum` | `True` | `False` drops X25519MLKEM768 and its 1216-byte key share: the hello of a browser with post-quantum key agreement off by policy. JA4 stays, JA3 and the size move, the hello fits one TCP segment. `"mlkem"` (0.40) puts X25519MLKEM768 into a hello that lacks it — Chrome 124–130's Kyber draft renamed, the group added to Chrome 98–123's and Chrome 131 for Android's — for a site that refuses every hello without ML-KEM (ServicePipe does); the hello is then not the one that version sent, and `fingerprint().hello_edits` and the audit's `hello_not_the_browsers` say so |
 | `resume` | `True` | TLS session resumption with tickets, one cache per session, as a browser does. On since the resuming hello was measured (Chrome 153 and Firefox 156): the first hello plus `pre_shared_key` last, no early data, and for Firefox without `session_ticket` — which is what goes out. The first hello of a session is untouched, so every fingerprint stays what it was |
 | `http3` | `False` | go to QUIC at once. The profile needs an `http3` section (18 have one, every current Chromium build, section 12). Through a proxy a `masque://` one, or a `socks5://` one that relays UDP; any other raises rather than going direct, which would publish the address the proxy was hiding |
 | `alt_svc` | `True` | move to HTTP/3 after an `Alt-Svc` header, as a browser does — racing the QUIC connection against a TCP one as Chrome races them, so a blocked UDP path costs the request nothing; a failed attempt is not retried for 5 minutes, doubling up to 24 hours. Needs an `http3` section. Behind a proxy it is taken only through a `masque://` one; behind any other — SOCKS5 included, as Chrome and Firefox there stay on TCP — the advertisement is left alone |
@@ -1548,6 +1548,25 @@ Facts that are easy to doubt and are true:
   Opera 136 sent one length on every connection. Both are fixed; the default
   profile now matches Chrome 155 field for field, the random parts drawn from
   the same sets. Firefox keeps its captured ECH length: NSS pads to a fixed size.
+- The HTTP/2 HEADERS frame's priority was Chrome's on the Firefox profiles
+  from 155 — weight 256, exclusive — and one weight for every request on the
+  rest (reported 2026-12-07: an anti-bot let a live Firefox 160 through and
+  turned every Firefox profile away). No stand had recorded the block, and
+  the profiles that named none took fhttp's default. Measured on the stand
+  since: Firefox weighs a request by its loader — 42 a document, 22 a fetch,
+  12 an image, 32 a font — never exclusive, from the root; Chrome by the
+  urgency of its `priority` header — 256, 220, 183, 147, 110 for u=0 to u=4 —
+  exclusive. Both are profile data (`http2.stream_weights`,
+  `stream_weight_urgency`) from 0.40, held to the captures request by
+  request. The same anti-bot passed `firefox-155`, `157` and `160` with them
+  and refused them without. It still refuses the Firefox profiles before 151:
+  their hello (seventeen ciphers, 0xc009 and 0xc00a among them) is turned away
+  under any User-Agent, and 151's sixteen pass under 150's — the hello of
+  those versions, not a fault of the profiles. So are the Chrome profiles
+  before 131 and Chrome 131 for Android: no ML-KEM in the hello (X25519
+  alone to 123, the Kyber draft 124–130), refused under any User-Agent;
+  `post_quantum="mlkem"` (0.40) lets every one of them through, at the price
+  of a hello the version never sent, which the audit names.
 - JPEG XL entered `Accept` in both browsers in October 2026, measured on the
   stand on 2026-10-26. Chrome 155 turned `kJXLImageFormat` on by default:
   `image/jxl` leads the Accept of every navigation, frame and image
