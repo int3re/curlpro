@@ -66,6 +66,42 @@ func TestAConnectShowsTwoPseudoHeaders(t *testing.T) {
 	}
 }
 
+// The stream of a connection's first request is read where it is not 1:
+// Gecko opens on 3. After PRIORITY frames the request's place is theirs to
+// give, and no field is written.
+func TestTheFirstRequestsStreamIsRead(t *testing.T) {
+	get := []byte{0x82, 0x84, 0x01, 11}
+	get = append(get, "example.org"...)
+	get = append(get, 0x87)
+	open := func(stream uint32, priority ...uint32) []byte {
+		conn := []byte(preface)
+		conn = append(conn, h2frame(0x4, 0, 0, []byte{0, 3, 0, 0, 0, 100})...)
+		for _, id := range priority {
+			conn = append(conn, h2frame(0x2, 0, id, []byte{0, 0, 0, 0, 200})...)
+		}
+		return append(conn, h2frame(0x1, 0x5, stream, get)...)
+	}
+	for _, c := range []struct {
+		conn      []byte
+		field     uint32
+		firstGoes uint32
+	}{
+		{open(1), 0, 1},
+		{open(3), 3, 3},
+		{open(15, 3, 5, 7, 9, 11, 13), 0, 15},
+	} {
+		r, err := Build(Input{H2: [][]byte{c.conn}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		h := r.Profile.HTTP2
+		if h.FirstStreamID != c.field || h.FirstStream() != c.firstGoes {
+			t.Errorf("first_stream_id %d, the first request on %d; want %d and %d", h.FirstStreamID, h.FirstStream(),
+				c.field, c.firstGoes)
+		}
+	}
+}
+
 // The control stream's SETTINGS in their order, the GREASE setting left to
 // the transport, a GREASE frame seen.
 func TestTheHTTP3ControlStream(t *testing.T) {

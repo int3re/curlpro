@@ -120,6 +120,37 @@ The format: `SETTINGS | WINDOW_UPDATE | PRIORITY | PSEUDO_HEADER_ORDER`
 Extended six-section variants exist, but the canonical form is the four-section
 one — used by browserleaks, scrapfly, peet, fingerproxy and curl-impersonate.
 
+### What the string leaves out — `http2_frames`
+
+The string is three things of a connection's opening. It does not say which
+stream the first request went on, how its HEADERS frame was flagged, or what
+priority block the frame carried — and all three differ between browsers:
+
+| | first request's stream | HEADERS priority |
+|---|---|---|
+| Chromium | 1 | weight by the request's urgency (256 a navigation), exclusive |
+| Firefox | **3** — `Http2Session` counts from 3, stream 1 is kept for an Upgrade | weight by the loader (42 a document, 22 a fetch), not exclusive |
+| Safari | 1 | none: no PRIORITY flag |
+| okhttp | **3** — `Http2Connection` counts from 3 | none |
+
+A profile that opened on stream 1 with Firefox's SETTINGS had Firefox's Akamai
+string to the character, and an anti-bot told it from Firefox by the stream
+(2026-12-08). So `fingerprint()` also lists the opening frame by frame, in
+the shape `cmd/hcapture` records a browser's (`h2_opening`):
+
+```json
+[{"type": "SETTINGS", "stream": 0, "settings": ["1:65536", "2:0", "4:131072", "5:16384"]},
+ {"type": "WINDOW_UPDATE", "stream": 0, "increment": 12517377},
+ {"type": "HEADERS", "stream": 3, "flags": ["END_STREAM", "END_HEADERS", "PRIORITY"],
+  "priority": {"weight": 42, "depends_on": 0, "exclusive": false}}]
+```
+
+`settings` are `id:value` in send order; a weight is the RFC's 1–256, one more
+than the byte on the wire; `flags` are the frame's by name. A SETTINGS ACK is
+not part of it: where the ACK falls among these frames is who read whose
+SETTINGS first. tls.peet.ws reports the same frames as `http2.sent_frames`
+(`frame_type`, `stream_id`, `priority.weight` counted the same way).
+
 ## Current values
 
 ### Chrome 150 / 133 (byte-for-byte identical)

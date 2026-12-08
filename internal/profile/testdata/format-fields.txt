@@ -1,4 +1,4 @@
-# FormatVersion 0.40.1
+# FormatVersion 0.41.0
 .based_on string
 .client_hints.fetch_order[].key string
 .client_hints.fetch_order[].value string
@@ -47,6 +47,7 @@
 .http2.connection_window_update uint32
 .http2.data_frame_max_size uint32
 .http2.disable_cookie_split bool
+.http2.first_stream_id uint32
 .http2.hpack_huffman string
 .http2.hpack_indexing_policy{} string
 .http2.hpack_name_index string
@@ -111,6 +112,7 @@
 .tls.permute_extensions bool
 .tls.raw_client_hello string
 .tls.resume_omits_session_ticket bool
+.tls.retry_omits_cert_compression bool
 .tls.signature_algorithms[] uint16
 .tls.trust_anchors[] string
 .tls.trust_anchors_order string

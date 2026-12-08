@@ -168,6 +168,33 @@ func TestPriorityFramesAreChecked(t *testing.T) {
 			t.Errorf("%+v: %v", c.frames, err)
 		}
 	}
+	// The stream the count starts on: odd, and no later than where the
+	// transport puts the first request after PRIORITY frames — right after
+	// the last of them.
+	tree := []PriorityFrame{{StreamID: 3, Weight: 201}, {StreamID: 13, Weight: 241}}
+	for _, c := range []struct {
+		id     uint32
+		frames []PriorityFrame
+		first  uint32 // FirstStream when the profile is valid
+	}{
+		{0, nil, 1}, {1, nil, 1}, {3, nil, 3}, {15, nil, 15},
+		{2, nil, 0}, {1 << 31, nil, 0}, {1<<31 + 1, nil, 0},
+		{0, tree, 15}, {3, tree, 15}, {15, tree, 15}, {17, tree, 0},
+	} {
+		p := *base
+		p.HTTP2.FirstStreamID, p.HTTP2.PriorityFrames = c.id, c.frames
+		err := p.validate()
+		if (err == nil) != (c.first != 0) {
+			t.Errorf("first_stream_id %d with %d PRIORITY frames: %v", c.id, len(c.frames), err)
+		}
+		if err == nil && p.HTTP2.FirstStream() != c.first {
+			t.Errorf("first_stream_id %d with %d PRIORITY frames: the first request on %d, want %d", c.id,
+				len(c.frames), p.HTTP2.FirstStream(), c.first)
+		}
+	}
+	if base.HTTP2.FirstStreamID != 3 {
+		t.Errorf("firefox-159-windows inherits first_stream_id %d down its chain, want Gecko's 3", base.HTTP2.FirstStreamID)
+	}
 	for v, ok := range map[string]bool{"": true, "first": true, "last": true, "scan": true, "middle": false} {
 		p := *base
 		p.HTTP2.HPACKNameIndex = v

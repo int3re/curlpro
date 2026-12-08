@@ -659,15 +659,57 @@ to any non-browser client:
   HEADERS frame's priority block: `flag` (whether the PRIORITY flag was set)
   and the `weight` (1–256), `depends_on` and `exclusive` — and PRIORITY and
   PRIORITY_UPDATE frames are logged as notes. No stand had recorded the block
-  before: `curlpro capture` takes the priority only from what the echo server
-  reports, which for Firefox was nothing, so the Firefox profiles from 155
-  went out with fhttp's default — Chrome's 256, exclusive — and the earlier
-  ones with one weight for every request. Firefox weighs by the loader (42 a
+  before: `curlpro capture` took the priority from what the echo server
+  reports under stream 1, and Firefox's request is on stream 3, so the
+  Firefox profiles from 155 went out with fhttp's default — Chrome's 256,
+  exclusive — and the earlier ones with one weight for every request (from
+  0.41 capture reads the block under the request's own stream, and that
+  stream with it). Firefox weighs by the loader (42 a
   document, 22 a fetch, 12 an image, 32 a font), never exclusive; Chrome by
   the urgency of its `priority` header (256 to 110), exclusive. They are the
   profiles' `http2.stream_weights` and `stream_weight_urgency`, and
   `TestStreamPriorityReplaysStand` holds them to `capture/subres/chrome-158-h2.json`
   and `firefox-161-h2.json`. A new capture of either browser goes there too.
+  Since 2026-12-08 every HTTP/2 record carries `h2_stream`, the stream the
+  request came on, and a connection's first request `h2_opening`: every frame
+  the client sent up to and with that request's HEADERS — `type`, `stream`,
+  `flags`, a SETTINGS frame's `settings` (`id:value`, in order), a
+  WINDOW_UPDATE's `increment`, a `priority` block (`weight` 1–256,
+  `depends_on`, `exclusive`). That is the connection's opening whole, where
+  the Akamai string keeps part of it: Firefox opens on stream 3 and Chrome on
+  stream 1, and no fingerprint string says so — the Firefox profiles opened
+  on 1 until an anti-bot refused them for it (issues-6). A SETTINGS ACK
+  appears among the frames when the browser read the stand's SETTINGS first;
+  comparisons drop it. `session.fingerprint().http2_frames` has the same
+  shape, `capture/h2open/` holds Firefox 159.0.1's, Firefox 161.0.1's and
+  Chrome 158's `-subres` runs, and `TestTheConnectionOpensAsTheBrowsers` opens
+  every one of their connections again with the profile and compares the
+  frames. The two Firefox 159.0.1 files were written by the recorder's first
+  build, which put a redundant `"flag": true` into each opening priority
+  block; the installed Firefox updated itself to 161.0.1 minutes later, so
+  they are kept as recorded rather than recorded again.
+  `capture/h2open/firefox-159-close.json` is a `-close` run: its fourth
+  connection is a retry's — the POST raced a connection the stand was
+  closing — and its hello has no `compress_certificate`
+  (`tls.retry_omits_cert_compression`, `TestTheRetrysHelloIsTheBrowsers`).
+  `capture/anon/` holds `-origins` runs for what a browser keeps apart for
+  requests without credentials: Firefox 161.0.1 with and without `-close`,
+  Chrome 158 without (its `-close` run stops after the priming round). With
+  `-close` every request is a connection, and `resumed` says which of them
+  resumed a TLS session: the first without credentials to each name and the
+  first credentialed one to the other site under the page did not, in a
+  session full of tickets for both names. Without it, `conn` says what shared
+  a connection. `internal/client/anon0410_test.go` makes the same requests
+  through a session and compares both. One thing the stand cannot show: a
+  connection to localhost is up before Firefox hands it the request, which
+  makes it "experienced" at once, and Firefox lets a request ride a
+  connection of the other credentials kind only when that one is
+  experienced. For that, run Firefox against a real host with its own log
+  on — `MOZ_LOG=timestamp,sync,nsHttp:5`, `MOZ_LOG_FILE=…`, a local page
+  whose script fetches the host with `credentials` `include` and `omit` two
+  seconds apart — and read `GetOrCreateConnectionEntry`, `DispatchTransaction`
+  (`isHttp2=0` is a request handed over before the handshake) and
+  `is coalescing h2/3 an/onymous connections`.
   Firefox ran headless against the stand started without `-auto`, from a
   throwaway profile with the stand's `cert_override.txt` line and
   `-extra-cookies hmid=0123456789abcd,h20=0123456789abcdef,hlong=…`: crumbs of

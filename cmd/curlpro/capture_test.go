@@ -75,3 +75,50 @@ func TestANewHeaderKeepsTheParentsOrder(t *testing.T) {
 		t.Error("a capture with none of the parent's headers agreed with it")
 	}
 }
+
+// The echo-server lists the priority block of the request's HEADERS frame
+// under the request's stream, and that stream is the browser's first: until
+// 0.41 only stream 1 was looked for, and a captured Firefox — which opens on
+// 3 — lost both its weight (issues-5) and its stream (issues-6). A frame
+// without a block is recorded as that: absent, fhttp would send Chrome's.
+func TestTheSamplesGiveTheRequestsStreamAndWeight(t *testing.T) {
+	var samples []echoDetail
+	for _, name := range []string{"sample-01.json", "sample-02.json"} {
+		raw, err := os.ReadFile("../../capture/samples/chrome-151-windows/" + name)
+		if err != nil {
+			t.Skip(err)
+		}
+		var d echoDetail
+		if err := json.Unmarshal(raw, &d); err != nil {
+			t.Fatal(err)
+		}
+		samples = append(samples, d)
+	}
+	build := func(stream uint32, weight uint16, exclusive, block bool) profile.HTTP2Spec {
+		t.Helper()
+		pr := samples[0].Metadata.HTTP2Frames.Priorities[:0:0]
+		if block {
+			pr = append(pr, samples[0].Metadata.HTTP2Frames.Priorities[0])
+			pr[0].StreamId, pr[0].Weight, pr[0].Exclusive = stream, weight, exclusive
+		}
+		edited := append([]echoDetail(nil), samples...)
+		edited[0].Metadata.HTTP2Frames.Priorities = pr
+		p, err := buildProfile("x-1-windows", edited)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.HTTP2
+	}
+	chrome := build(1, 255, true, true)
+	if chrome.FirstStreamID != 0 || *chrome.StreamWeight != 256 || !*chrome.StreamExclusive {
+		t.Errorf("Chrome's: first_stream_id %d, weight %d", chrome.FirstStreamID, *chrome.StreamWeight)
+	}
+	firefox := build(3, 41, false, true)
+	if firefox.FirstStreamID != 3 || *firefox.StreamWeight != 42 || *firefox.StreamExclusive {
+		t.Errorf("Firefox's: first_stream_id %d, weight %d", firefox.FirstStreamID, *firefox.StreamWeight)
+	}
+	none := build(0, 0, false, false)
+	if none.FirstStreamID != 0 || none.StreamWeight == nil || *none.StreamWeight != 0 {
+		t.Errorf("no block: first_stream_id %d, weight %v", none.FirstStreamID, none.StreamWeight)
+	}
+}

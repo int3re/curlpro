@@ -9,7 +9,62 @@ when its registry token is in the secrets ([bindings/README.md](../bindings/READ
 
 The first release was **0.2.0, 5 September 2026**:
 [pypi.org/project/curlpro](https://pypi.org/project/curlpro/). The current one is
-**0.40.1** — a patch: Apple's newest browsers, derived (no Mac or iPhone is on the
+**0.41.0** — a minor, for two profile fields and a value in the fingerprint.
+The Firefox profiles open HTTP/2 on stream 3, as Firefox does. Gecko's
+`Http2Session` starts its count there — stream 1 is kept for an HTTP/1.1
+Upgrade it never makes — and every `firefox-*` profile and `tor-14-macos`
+sent its first request on stream 1: fhttp's count, which no profile could
+change and nothing the project compared carried (JA3, JA4 and the Akamai
+string read the same for both). Reported against ServicePipe, which refused
+all 56 Firefox profiles on the first request and let a live Firefox 159
+through from the same address; measured on the stand that day — Firefox
+159.0.1 and 161.0.1 open every connection on stream 3, Chrome 158 on 1 — and
+on ServicePipe: `firefox-159-windows` of 0.40.1 got its 403, the same profile
+with the stream got the API's own 401 and the cookie class a live Firefox
+gets, `firefox-161-windows` the same, and `firefox-161-macos` the 401 with
+the class the report saw for macOS. The profiles say it as data,
+`http2.first_stream_id`, on the Gecko bases and on okhttp — whose
+`Http2Connection` counts from 3 too, and whose HEADERS frame carries no
+priority block at all (`stream_weight` 0; the okhttp profiles and the Android
+applications on them had sent fhttp's 256, exclusive). Both okhttp facts are
+read from its source at 4.10 and 5.5, not measured. `fingerprint()` lists the
+connection's opening frame by frame — `http2_frames`: the SETTINGS, the
+WINDOW_UPDATE, any PRIORITY frames, and the HEADERS frame with its stream,
+flags and priority — `first_stream` is the number alone, and `diff()`, `==`
+and `hash()` compare the frames. `cmd/hcapture` records the same of a browser
+(`h2_stream` on every request, `h2_opening` on a connection's first);
+`capture/h2open/` holds Firefox 159.0.1's, Firefox 161.0.1's and Chrome 158's,
+and the tests hold every profile's preview to the bytes a server received and
+the three profiles to their browsers' captures, frame for frame. `curlpro
+capture` reads the request's weight and stream off the echo-server's reply
+under whatever stream the request came on: it had looked for stream 1 only,
+which is how a captured Firefox lost its weight (0.40.0) and its stream. The
+report also saw a Firefox hello without `compress_certificate` and could not
+place it: it is the hello of a retry. A request Firefox sends again, after
+the connection it went out on died, is on a socket flagged IS_RETRY, for
+which no certificate compression is set — reproduced on the stand
+(`hcapture -close`), and by the profiles (`tls.retry_omits_cert_compression`)
+on the resend after a reused connection died. And a third: Firefox's first
+fetch with credentials "omit" did a full handshake with tickets for the host
+in hand. Both browsers keep TLS sessions by the top-level site and by
+whether the connection carries credentials — Chromium's session cache key
+has the NetworkAnonymizationKey and the privacy mode, Firefox's peer ID
+`anon:` and the partition key — and the session's ticket cache is kept the
+same way now, where one cache had served everything and a request without
+credentials resumed with a ticket no browser would offer. Firefox keys its
+connections by credentials too, and bridges the two kinds with a connection
+that is experienced — an HTTP/2 one handed a request after it came up, so
+from its second request on (`nsHttpConnectionMgr::GetOrCreateConnectionEntry`):
+the Firefox profiles had kept both kinds on one connection always, as the
+stand shows, where a connection to localhost is up before the request
+reaches it. A preflight goes without credentials on a session with
+credentials "include" as well. Measured on `hcapture -origins` with and
+without `-close` (Firefox 161.0.1, Chrome 158; `capture/anon/`) and in
+Firefox's own log against a real host; the tests make the page's fifty-odd
+requests through a session of the profile and get Firefox's connections and
+Firefox's resumptions, request for request. The profile format, and a
+bundle's `min_abi`, is 0.41.0. 366 profiles, 56 captured.
+Before it, **0.40.1** — a patch: Apple's newest browsers, derived (no Mac or iPhone is on the
 stand; every User-Agent is a real string seen in traffic). Firefox 155 to 161
 for macOS on the Windows captures of the same versions, Safari 27.2 for macOS
 on the captured 26.0.1, an iOS 27 pool for `safari-27-ios`, and Chrome, Firefox

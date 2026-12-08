@@ -917,7 +917,12 @@ class Session:
         2026-09-19): it is the first hello plus ``pre_shared_key`` last,
         no early data, and for Firefox without ``session_ticket`` — which is
         what goes out here. The first hello of a session is untouched, so
-        every fingerprint stays what it was
+        every fingerprint stays what it was. A connection resumes only a
+        session issued to a connection of its own kind (0.41): both browsers
+        keep tickets by the top-level site and by whether the connection
+        carries credentials, so the first ``credentials="omit"`` request to a
+        host, a preflight, or the first request to it from a page of another
+        site is a full handshake
     :param http3: send requests over QUIC instead of TCP. The profile must
         describe an ``http3`` section or the session will not be created.
         This is a separate transport, not an ALPN variant, so it is explicit

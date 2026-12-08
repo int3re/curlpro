@@ -34,12 +34,29 @@ type ConnPolicy struct {
 	// override, which switches Firefox's coalescing off; its rule is not
 	// measured and is left off.
 	IPPooling bool
-	// SplitCredentials keeps requests made without credentials on
-	// connections of their own (Chrome's privacy mode): an <img crossorigin>
-	// to another site and a plain <img> to the same host went on two
-	// connections, as did fetch with credentials "omit" and "include".
-	// Firefox put both on one.
+	// SplitCredentials keeps requests made without credentials — a fetch
+	// with credentials "omit", a cross-origin one without "include", a CORS
+	// preflight — on connections of their own, with TLS sessions of their
+	// own. Chrome's privacy mode: an <img crossorigin> to another site and a
+	// plain <img> to the same host went on two connections, as did fetch
+	// with credentials "omit" and "include". Firefox keys its connections by
+	// the same bit (the anonymous flag of nsHttpConnectionInfo) and lets
+	// ShareExperienced bridge the two.
 	SplitCredentials bool
+	// ShareExperienced lets a request with no connection of its own kind
+	// ride an HTTP/2 connection of the other kind, once that connection has
+	// been handed a request after it came up — Firefox's
+	// nsHttpConnectionMgr::GetOrCreateConnectionEntry ("coalescing h2/3
+	// an/onymous connections", for a connection that IsExperienced()). A
+	// connection opened for a request is handed it before its handshake and
+	// becomes experienced with its second; one that was up first, with its
+	// first. Seen in Firefox 161.0.1's own log against a real host
+	// (2026-12-08): after one credentialed fetch a fetch without credentials
+	// opened a connection of its own, after two it rode the first one. On
+	// the stand, where a connection to localhost is up before the request
+	// reaches it, one request was enough — which is how 0.13 came to read
+	// Firefox as keeping both kinds on one connection.
+	ShareExperienced bool
 	// PartitionBySite keys connections by the top-level site a request is
 	// made under — the address bar's, for a top-level navigation the
 	// destination's own. Chrome's NetworkAnonymizationKey and Firefox's
@@ -62,8 +79,9 @@ func ConnPolicyFor(family string) ConnPolicy {
 	}
 	switch family {
 	case "firefox", "tor":
-		// Keyed by site since 0.14; 0.13 kept Firefox's pool whole.
-		return ConnPolicy{Attempts: 6, PartitionBySite: true}
+		// Keyed by site since 0.14; 0.13 kept Firefox's pool whole. By
+		// credentials, with experienced connections shared, since 0.41.
+		return ConnPolicy{Attempts: 6, PartitionBySite: true, SplitCredentials: true, ShareExperienced: true}
 	}
 	return ConnPolicy{}
 }

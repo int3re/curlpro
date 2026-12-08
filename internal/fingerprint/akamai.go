@@ -35,19 +35,9 @@ func Akamai(h2 profile.HTTP2Spec) string {
 		settings = append(settings, fmt.Sprintf("%d:%d", s.ID, s.Value))
 	}
 
-	// A profile that declares no WINDOW_UPDATE still sends one: fhttp refuses
-	// to write an illegal increment of zero and substitutes its own
-	// transportDefaultConnFlow. Fourteen of the older profiles rely on that,
-	// and the captures show 15663105 for every one of them — so the value a
-	// server sees comes from the library, not from the profile. Reporting the
-	// profile's zero here would disagree with reality.
-	window := h2.ConnectionWindowUpdate
-	if window == 0 {
-		window = transportDefaultConnFlow
-	}
 	// %02d and not %d: implementations that print an empty section here
 	// disagree with every oracle.
-	windowText := fmt.Sprintf("%02d", window)
+	windowText := fmt.Sprintf("%02d", WindowUpdate(h2))
 
 	// PRIORITY lists the standalone PRIORITY frames, stream:exclusive:
 	// depends_on:weight — "0" when there are none. The profile's
@@ -84,4 +74,20 @@ func Akamai(h2 profile.HTTP2Spec) string {
 		priority,
 		strings.Join(pseudo, ","),
 	}, "|")
+}
+
+// WindowUpdate is the increment of the connection-level WINDOW_UPDATE that
+// follows the SETTINGS.
+//
+// A profile that declares none still sends one: fhttp refuses to write an
+// illegal increment of zero and substitutes its own transportDefaultConnFlow.
+// Fourteen of the older profiles rely on that, and the captures show 15663105
+// for every one of them — so the value a server sees comes from the library,
+// not from the profile. Reporting the profile's zero would disagree with
+// reality.
+func WindowUpdate(h2 profile.HTTP2Spec) uint32 {
+	if h2.ConnectionWindowUpdate == 0 {
+		return transportDefaultConnFlow
+	}
+	return h2.ConnectionWindowUpdate
 }

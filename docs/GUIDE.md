@@ -1194,8 +1194,9 @@ measured on the `-subres` stand:
 |---|---|---|---|
 | a burst of n first requests to a host | min(n, 4) handshakes race; the first HTTP/2 connection carries every request, the rest close before the preface | min(n, 6); the rest close after it, with GOAWAY | one per request, as before |
 | another name on the same address | rides an HTTP/2 connection whose verified certificate covers it; a wildcard over a registry-controlled name (`*.com`, `*.localhost`) does not count | a connection of its own | a connection of its own |
-| requests without credentials | connections of their own (privacy mode) | shared | shared |
-| requests from pages of different sites | connections of their own, and a cross-site frame's document too | shared | shared |
+| requests without credentials | connections of their own (privacy mode) | connections of their own, until an HTTP/2 connection of the other kind has been handed its second request — that one then serves both (0.41; one connection for both before) | shared |
+| requests from pages of different sites | connections of their own, and a cross-site frame's document too | connections of their own (0.14); a frame's document rides the page's | shared |
+| TLS session tickets | kept by top-level site (and frame) and by credentials kind: a connection resumes only a session of its own key (0.41) | the same, by top-level site and credentials kind (0.41) | one cache per session |
 
 An HTTP/1.1 server still gets parallel connections: the first handshake says
 what the server speaks, and the requests waiting on it open their own. A
@@ -1425,13 +1426,14 @@ what a server would see:
 | `ja4`, `ja4_r` | JA4 and its readable form — stable across connections and domains; the value to compare |
 | `ja3n`, `ja3`, `ja3_text` | JA3 with sorted extensions (stable), and plain JA3, which **moves** between connections on Chrome ≥110 because the extensions are shuffled |
 | `akamai` | the HTTP/2 fingerprint: SETTINGS, window update, priority, pseudo-header order |
+| `http2_frames`, `first_stream` | the HTTP/2 connection's opening frame by frame — SETTINGS, WINDOW_UPDATE, any PRIORITY frames, and the HEADERS frame of the same GET with its stream, flags and priority (0.41) — and that stream alone: 1 for Chromium and Safari, 3 for Firefox and okhttp. The Akamai string does not carry it |
 | `ciphers`, `extensions`, `curves`, `sigalgs`, `alpn` | the raw lists, GREASE-free, in send order |
 | `headers`, `headers_http1` | the header names an ordinary GET would send, over HTTP/2 and over HTTP/1.1 |
 | `ja4h`, `ja4h_http1`, `ja4h_available` | the request fingerprint; empty with `ja4h_available == False` in a build made with `-tags nofoxio` |
 | `user_agent`, `profile` | the string that would go out, and the profile name |
 | `to_dict()["mode"]`, `["modes_used"]`, `["derived_fetch"]` | the header set the preview was built with; the sets requests have actually gone out with; whether the fetch set is derived (section 11) |
 | `client_hello` | the marshalled ClientHello as bytes; `len()` answers whether it fits one TCP segment |
-| `to_dict()`, `diff(other)`, `==` | everything as data; a field-by-field difference (extensions compared as sets, `ja3` and `client_hello` excluded) |
+| `to_dict()`, `diff(other)`, `==` | everything as data; a field-by-field difference (extensions compared as sets, `ja3` and `client_hello` excluded; `http2_frames` included from 0.41) |
 
 The values are checked against 56 live captures in `reference/baselines`: JA4,
 JA3N and the Akamai string match the oracle on every one. The session's own
@@ -1610,6 +1612,45 @@ Facts that are easy to doubt and are true:
   alone to 123, the Kyber draft 124–130), refused under any User-Agent;
   `post_quantum="mlkem"` (0.40) lets every one of them through, at the price
   of a hello the version never sent, which the audit names.
+- The Firefox profiles opened HTTP/2 on stream 1; Firefox opens on stream 3
+  (reported 2026-12-08: the same anti-bot refused all 56 on the first request
+  and let a live Firefox 159 through). Gecko's `Http2Session` starts its
+  count at 3 — stream 1 is kept for an HTTP/1.1 Upgrade it never makes — and
+  so does okhttp's `Http2Connection`; Chromium and Safari start at 1. The
+  number is in no fingerprint string: JA3, JA4 and the Akamai string of the
+  profile equalled the browser's, and `audit()` was empty. From 0.41 it is
+  profile data (`http2.first_stream_id`), `fingerprint().http2_frames` lists
+  the connection's opening whole and `diff()` compares it, `hcapture`
+  records a browser's (`h2_stream`, `h2_opening`), and every profile's
+  preview is held to the bytes a server received. Measured on Firefox
+  159.0.1 and 161.0.1 and Chrome 158; the anti-bot passed `firefox-159` and
+  `161` with the stream and refused 159 without it. okhttp's two — stream 3,
+  and a HEADERS frame with no priority block where its profiles had sent
+  256, exclusive — are read from its source, not measured.
+- Firefox's hello for a retry has no `compress_certificate`: a request it
+  sends again after the connection it went out on died is on a socket flagged
+  IS_RETRY, for which no certificate compression is set (16 extensions where
+  the first hello has 17; measured with `hcapture -close` on Firefox 159.0.1,
+  2026-12-08). The profiles do the same from 0.41
+  (`tls.retry_omits_cert_compression`) on the resend after a reused
+  connection died.
+- A request without credentials resumed a TLS session a browser keeps apart.
+  The session held one ticket cache; Chromium keys its own by the top-level
+  site and the privacy mode, Firefox by the partition key and `anon:` — so
+  the first fetch with `credentials: "omit"` to a host, a CORS preflight, or
+  the first request to a host from a page of another site is a full
+  handshake in both, whatever tickets the host has issued (measured with
+  `hcapture -origins -close` on Firefox 161.0.1 and without `-close` on
+  Chrome 158, 2026-12-08). From 0.41 the cache is kept by those keys.
+  Firefox's connections are keyed by credentials too: a request with no
+  connection of its own kind rides an HTTP/2 connection of the other kind
+  only once that one has been handed a request after it came up — its
+  second request — and opens its own otherwise. The Firefox profiles kept
+  both kinds on one connection from 0.13: on the stand, where a connection
+  to localhost is up before the request reaches it, one request is enough,
+  and that was read as the rule. Firefox's own log against a real host
+  showed the difference, and the first preflighted request of a session now
+  costs Firefox's two connections — the preflight's and the request's.
 - JPEG XL entered `Accept` in both browsers in October 2026, measured on the
   stand on 2026-10-26. Chrome 155 turned `kJXLImageFormat` on by default:
   `image/jxl` leads the Accept of every navigation, frame and image

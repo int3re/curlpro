@@ -79,6 +79,17 @@ fetches went out without a header the browsers send.
 | fetch `omit` and `include` to one host | two | one in four runs of five |
 | an iframe to a host already connected | its own connection (the key's cross-site bit) | the same connection |
 
+*Read again in 0.41.* Firefox's "one" in the two credentials rows is the
+stand's, not the browser's rule. Firefox keys connections by credentials as
+Chrome does, and lets a request ride an HTTP/2 connection of the other kind
+only when that connection is experienced — handed a request after it came up.
+A connection to localhost is up before Firefox hands it its first request, so
+on the stand one request is enough (and the fifth run, where it was not, is
+the same race lost); against a real host the first request is handed over
+before the handshake, and it takes a second. Firefox's own log shows it
+(`docs/CAPTURE.md`), and from 0.41 the Firefox profiles do it:
+`ConnPolicy.ShareExperienced`.
+
 "One handshake per burst", the phrase the item was written with, is not what
 either browser does; each races a few, and a library that opens one per
 request races as many as there are requests.

@@ -253,6 +253,19 @@ func (r *Result) h2(conns [][]byte) error {
 				}
 				if first && !gotHeaders {
 					h.StreamWeight, h.StreamExclusive = &weight, &exclusive
+					// The stream the first request went on, where the
+					// client's count does not start on 1: Gecko and okhttp
+					// open on 3. After PRIORITY frames the transport puts it
+					// past the last of them and nowhere else.
+					switch {
+					case f.stream == h.FirstStream():
+					case len(h.PriorityFrames) == 0:
+						h.FirstStreamID = f.stream
+						r.note("first_stream_id: %d — the first request's stream", f.stream)
+					default:
+						r.note("h2[0]: the first request went on stream %d, not right after the PRIORITY frames (%d); "+
+							"the profile sends it on %d", f.stream, h.FirstStream(), h.FirstStream())
+					}
 				}
 				gotHeaders = true
 				block = append(block[:0:0], p[:len(p)-pad]...)

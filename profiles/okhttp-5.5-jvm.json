@@ -30,12 +30,14 @@
       }
     ],
     "connection_window_update": 16711681,
+    "first_stream_id": 3,
     "pseudo_order": [
       ":method",
       ":path",
       ":authority",
       ":scheme"
-    ]
+    ],
+    "stream_weight": 0
   },
   "http3": {},
   "quic": {},

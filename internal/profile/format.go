@@ -17,9 +17,10 @@ package profile
 // cannot keep — uquic held four and closed the connection on the fifth ID a
 // server issued, after the handshake, under the request — and it sent a
 // 6:10485760 SETTINGS Safari does not. A value an older library mishandles
-// counts as one it refuses.
+// counts as one it refuses. 0.41.0 brought http2.first_stream_id, which the
+// Gecko and okhttp profiles carry.
 //
 // Raise it to the coming release when a profile field is added, or a value
 // an older library refuses. TestTheProfileFormatIsDeclared fails when the
 // fields change, so the question is asked at least for those.
-const FormatVersion = "0.40.1"
+const FormatVersion = "0.41.0"

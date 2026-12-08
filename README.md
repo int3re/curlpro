@@ -660,9 +660,16 @@ with curlpro.Session("chrome-151-windows") as s:
     fp = s.fingerprint()
     print(fp.ja4)       # t13d1516h2_8daaf6152771_806a8c22fdea
     print(fp.akamai)    # 1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p
+    print(fp.first_stream)  # 1 — the stream of the first request; a Firefox profile says 3
     print(fp.headers)   # the order the names will go out in
     fp.client_hello     # the ClientHello itself: bytes, key shares drawn afresh per call
 ```
+
+`fp.http2_frames` is the HTTP/2 connection's opening frame by frame — the
+SETTINGS, the WINDOW_UPDATE, and the first request's HEADERS frame with its
+stream, flags and priority. The Akamai string keeps part of that and drops
+the stream, which is 1 in Chromium and Safari and 3 in Firefox: a profile and
+a browser can agree in every fingerprint string and differ there.
 
 `headers_for()` answers the same question for one request rather than a plain
 GET — its method, mode, page and headers — so seeing what goes out needs no

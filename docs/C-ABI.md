@@ -138,7 +138,8 @@ PRIORITY and every HEADERS block), the client's first QUIC datagrams, its
 HTTP/3 control stream. The answer `{"profile": {…}, "notes": […]}` is the
 object `session_new`'s `profile` takes: `tls.raw_client_hello` with its trust
 anchors; `http2.settings` in order, `connection_window_update`,
-`priority_frames`, the HEADERS priority, `pseudo_order`; the HPACK fields read
+`priority_frames`, the HEADERS priority, `first_stream_id` where the first
+request did not go on stream 1 (0.41), `pseudo_order`; the HPACK fields read
 off the header blocks with the tables tracked — `hpack_indexing_policy` per
 name (`literal` where a literal went over a whole match, `never<N` where short
 values were never indexed and long ones were), `hpack_name_index` from which
@@ -227,7 +228,7 @@ marked "absent = `true`" are the exceptions, read as on when missing.
 | Call | `data` |
 |---|---|
 | `curlpro_session_close(s)` | — |
-| `curlpro_session_fingerprint(s, url)` | `profile`, `ja3`, `ja3n`, `ja4`, `ja4_r`, `akamai`, `ciphers`, `extensions`, `alpn`, … and `hello_edits` (0.40: what `post_quantum: "mlkem"` changed in the profile's hello) — computed, nothing is sent |
+| `curlpro_session_fingerprint(s, url)` | `profile`, `ja3`, `ja3n`, `ja4`, `ja4_r`, `akamai`, `ciphers`, `extensions`, `alpn`, … `hello_edits` (0.40: what `post_quantum: "mlkem"` changed in the profile's hello) and `http2_frames` (0.41: the HTTP/2 connection's opening, each frame `{type, stream, flags, settings, increment, priority: {weight, depends_on, exclusive}}` — the first request's stream is the HEADERS frame's) — computed, nothing is sent |
 | `curlpro_session_preview(s, spec)` | `{names, headers}`; with `"preflight":true` also `needed`. `spec` takes the request fields below except the body |
 | `curlpro_session_set_header(s, name, value)` | `{headers}` |
 | `curlpro_session_remove_header(s, name)` | `{removed, headers}` |

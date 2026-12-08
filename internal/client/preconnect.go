@@ -89,9 +89,10 @@ func (s *Session) Preconnect(r *Request) (*ConnInfo, error) {
 	info := c.describe(reused)
 	if !reused {
 		// Handed out here only to be described: the first request on it is
-		// its first, not a reuse.
+		// its first, not a reuse — and finds the connection already up.
 		s.mu.Lock()
 		c.handed--
+		c.warm = true
 		s.mu.Unlock()
 	}
 	s.release(c)

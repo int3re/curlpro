@@ -33,6 +33,8 @@ looking at:
 | `normalize.py` | reduces the samples to a reference: cuts GREASE out, checks the extension sets agree |
 | `make_profile.py` | builds a profile from the reference and the samples |
 | `capture.ps1` | runs the browser N times with throwaway profiles |
+| `h2open/` | `cmd/hcapture` runs that record each HTTP/2 connection's opening frames and every request's stream (`h2_opening`, `h2_stream`): Firefox 159.0.1, Firefox 161.0.1 and Chrome 158 on the `-subres` page, and a `-close` run of Firefox 159.0.1 with a retry's hello in it. `internal/client/h2open_test.go` and `retryhello_test.go` hold the profiles to them |
+| `anon/` | `cmd/hcapture -origins` runs, with and without `-close`: which requests share a connection and which connections resume a TLS session when a page asks three names with and without credentials — Firefox 161.0.1 and Chrome 158. `internal/client/anon0410_test.go` replays them |
 
 ## Why several samples are needed
 

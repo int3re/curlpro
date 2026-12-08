@@ -82,6 +82,9 @@ type connStand struct {
 
 type connIDKey struct{}
 
+// connResumedKey holds whether the request's connection resumed a TLS session.
+type connResumedKey struct{}
+
 // prefixConn replays the preface the stand read to count it.
 type prefixConn struct {
 	net.Conn
@@ -145,6 +148,7 @@ func newConnStand(t *testing.T, cert tls.Certificate, protos []string, handler s
 				}
 				tc.SetDeadline(time.Time{})
 				ctx := context.WithValue(context.Background(), connIDKey{}, id)
+				ctx = context.WithValue(ctx, connResumedKey{}, tc.ConnectionState().DidResume)
 				if tc.ConnectionState().NegotiatedProtocol == "h2" {
 					preface := make([]byte, len(http2.ClientPreface))
 					if _, err := io.ReadFull(tc, preface); err != nil {
@@ -379,9 +383,39 @@ func TestPoolPartitions(t *testing.T) {
 			fetch("https://www.pool.test/", CredentialsInclude),
 			fetch("https://www.pool.test/", CredentialsOmit),
 			fetch("https://www.pool.test/", CredentialsInclude)}, 2},
+		// Firefox keys by credentials too, and bridges the two kinds with a
+		// connection that is experienced — one handed a request after it
+		// came up, so from its second request on (nsHttpConnectionMgr::
+		// GetOrCreateConnectionEntry). Seen in Firefox 161.0.1's own log
+		// against a real host, 2026-12-08: after one credentialed fetch the
+		// one without credentials opened its own connection, after two it
+		// rode the first. 0.13 to 0.40 kept both kinds on one, as the stand
+		// showed — where a connection to localhost is up before the request
+		// reaches it and one request is enough.
 		{"firefox credentials", "firefox-156-windows", []*Request{
 			fetch("https://www.pool.test/", CredentialsInclude),
-			fetch("https://www.pool.test/", CredentialsOmit)}, 1},
+			fetch("https://www.pool.test/", CredentialsOmit)}, 2},
+		{"firefox experienced", "firefox-156-windows", []*Request{
+			fetch("https://www.pool.test/", CredentialsInclude),
+			fetch("https://www.pool.test/", CredentialsInclude),
+			fetch("https://www.pool.test/", CredentialsOmit),
+			fetch("https://www.pool.test/", CredentialsInclude)}, 1},
+		{"firefox experienced anonymous", "firefox-156-windows", []*Request{
+			fetch("https://www.pool.test/", CredentialsOmit),
+			fetch("https://www.pool.test/", CredentialsOmit),
+			fetch("https://www.pool.test/", CredentialsInclude)}, 1},
+		// Each kind has its own by then, and keeps to it.
+		{"firefox alternating", "firefox-156-windows", []*Request{
+			fetch("https://www.pool.test/", CredentialsInclude),
+			fetch("https://www.pool.test/", CredentialsOmit),
+			fetch("https://www.pool.test/", CredentialsInclude),
+			fetch("https://www.pool.test/", CredentialsOmit),
+			fetch("https://www.pool.test/", CredentialsInclude)}, 2},
+		// An experienced connection under another site bridges nothing.
+		{"firefox experienced elsewhere", "firefox-156-windows", []*Request{
+			fetch("https://www.pool.test/", CredentialsInclude),
+			fetch("https://www.pool.test/", CredentialsInclude),
+			fetch("https://shop.example/", CredentialsOmit)}, 2},
 		{"chrome sites", "chrome-153-windows", []*Request{
 			fetch("https://www.pool.test/", CredentialsInclude),
 			fetch("https://shop.example/", CredentialsInclude),

@@ -226,3 +226,75 @@ def test_fingerprints_are_hashable_and_hash_like_they_compare():
         z = c.fingerprint()
     assert len({x, z}) == 2
 
+
+
+def test_the_opening_frames_are_listed_whole():
+    """The Akamai string is three things of an HTTP/2 connection's opening;
+    http2_frames is the opening: every frame, the request's stream, its
+    flags and its priority (0.41)."""
+    with curlpro.Session("firefox-159-windows") as s:
+        fp = s.fingerprint()
+    assert fp.http2_frames == [
+        {"type": "SETTINGS", "stream": 0, "settings": ["1:65536", "2:0", "4:131072", "5:16384"]},
+        {"type": "WINDOW_UPDATE", "stream": 0, "increment": 12517377},
+        {"type": "HEADERS", "stream": 3, "flags": ["END_STREAM", "END_HEADERS", "PRIORITY"],
+         "priority": {"weight": 42, "depends_on": 0, "exclusive": False}},
+    ], fp.http2_frames
+    assert fp.first_stream == 3
+    assert "HEADERS on stream 3 (weight 42)" in str(fp)
+
+    with curlpro.Session("firefox-159-windows", mode="fetch") as s:
+        fetch = s.fingerprint().http2_frames[-1]
+    assert (fetch["stream"], fetch["priority"]["weight"]) == (3, 22), fetch
+
+    with curlpro.Session("chrome-158-windows") as s:
+        fp = s.fingerprint()
+    assert fp.first_stream == 1
+    assert fp.http2_frames[-1]["priority"] == {"weight": 256, "depends_on": 0, "exclusive": True}
+
+    # okhttp counts from 3 as Gecko does, and writes no priority block.
+    with curlpro.Session("okhttp-5.5-conscrypt") as s:
+        last = s.fingerprint().http2_frames[-1]
+    assert last == {"type": "HEADERS", "stream": 3, "flags": ["END_STREAM", "END_HEADERS"]}, last
+
+    with curlpro.Session("safari-26.0.1-macos") as s:
+        last = s.fingerprint().http2_frames[-1]
+    assert last["stream"] == 1 and "priority" not in last, last
+
+    # The returned list is the caller's: editing it does not edit the fingerprint.
+    fp.http2_frames[0]["type"] = "x"
+    assert fp.http2_frames[0]["type"] == "SETTINGS"
+
+
+def test_a_session_forced_to_http1_opens_no_http2_connection():
+    with curlpro.Session("firefox-159-windows", force_http1=True) as s:
+        fp = s.fingerprint()
+    assert fp.http2_frames == [] and fp.first_stream == 0
+
+
+def test_diff_sees_the_stream_the_akamai_string_does_not():
+    """What issues-6 was: a Firefox profile whose first request went on
+    stream 1 had the browser's Akamai string, JA3 and JA4 to the character,
+    and Firefox opens on stream 3. The diff of the two names the frames."""
+    data = dict(curlpro.get_profile("firefox-159-windows").data)
+    data.pop("based_on", None)
+    data["name"] = "firefox-159-on-stream-1"
+    data["http2"] = dict(data["http2"], first_stream_id=1)
+    curlpro.register_profile(data)
+    with curlpro.Session("firefox-159-windows") as a, curlpro.Session("firefox-159-on-stream-1") as b:
+        x, y = a.fingerprint(), b.fingerprint()
+    assert (x.akamai, x.ja4, x.ja3n) == (y.akamai, y.ja4, y.ja3n)
+    d = x.diff(y)
+    assert set(d) == {"http2_frames"}, d
+    assert [f["stream"] for f in d["http2_frames"][0]] == [0, 0, 3]
+    assert [f["stream"] for f in d["http2_frames"][1]] == [0, 0, 1]
+    assert x != y and hash(x) != hash(y)
+
+
+def test_the_first_stream_is_checked_when_a_profile_is_registered():
+    data = dict(curlpro.get_profile("chrome-158-windows").data)
+    data.pop("based_on", None)
+    data["name"] = "chrome-158-even-stream"
+    data["http2"] = dict(data["http2"], first_stream_id=4)
+    with pytest.raises(curlpro.CurlProError, match="first_stream_id 4 is not an odd"):
+        curlpro.register_profile(data)

@@ -304,9 +304,16 @@ func preflightH1Order(pairs []profile.HeaderPair, base []string) []string {
 func (s *Session) preflightRequest(r *Request, unsafe []string) Request {
 	no, yes := false, true
 	pf := Request{
-		Method:          http.MethodOptions,
-		URL:             r.URL,
-		Mode:            ModeFetch,
+		Method: http.MethodOptions,
+		URL:    r.URL,
+		Mode:   ModeFetch,
+		// A preflight never carries credentials, whatever the request's
+		// mode: both browsers send it on an anonymous connection (Firefox's
+		// LOAD_ANONYMOUS, Chromium's privacy mode — the stand's OPTIONS for a
+		// credentialed POST came on the connection of the requests without
+		// cookies). A session with credentials "include" used to put it on
+		// the credentialed one.
+		Credentials:     CredentialsOmit,
 		Page:            r.Page,
 		Proxy:           r.Proxy,
 		Protocol:        r.Protocol,

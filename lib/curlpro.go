@@ -270,7 +270,12 @@ func curlpro_free(s *C.char) {
 // 0.40.1: a patch — the newest Apple profiles (Firefox for macOS, Safari
 // 27.2, Chrome, Firefox and Edge on the iPhone) and WebKit's family for
 // every iOS profile. Nothing new in the ABI.
-const Version = "0.40.1"
+// 0.41.0: the stream a connection's first request goes on
+// (http2.first_stream_id: 3 for Gecko and okhttp) and the hello of a
+// retry (tls.retry_omits_cert_compression) — the profile format is 0.41.0
+// for them — and the fingerprint's http2_frames, the HTTP/2 connection's
+// opening frame by frame.
+const Version = "0.41.0"
 
 //export curlpro_version
 func curlpro_version() *C.char {

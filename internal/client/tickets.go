@@ -19,6 +19,53 @@ import (
 // ever resumed, while the browser behind the proxy does, and a missing PSK
 // is a mark of its own.
 
+// The cache is partitioned the way the family partitions its connections.
+//
+// A browser does not resume across those lines. Chromium's session cache is
+// keyed by the server, the NetworkAnonymizationKey and the privacy mode
+// (SSLClientSocketImpl::GetSessionCacheKey); Firefox's by a peer ID that is
+// "anon:" for an anonymous connection, then host:port, then the origin
+// attributes with their partition key (CommonSocketControl::GetPeerId).
+// Measured on cmd/hcapture -origins -close, every connection closed after
+// one response (Firefox 161.0.1, 2026-12-08): the first request without
+// credentials to a host did a full handshake while tickets from credentialed
+// connections to it lay ready, the next one resumed; the first credentialed
+// request to another site under the page did a full handshake after a dozen
+// anonymous ones to it had resumed each other, and after that site had been
+// visited at the top level. Chrome 158 the same on the page without -close:
+// its first connection without credentials and its first one to another
+// site under the page were full handshakes, and a top-level visit to that
+// site resumed. Until 0.41 one cache served all of it, and a request
+// without credentials resumed with a ticket no browser would have offered.
+
+// ticketPartition is the part of a ticket cache one kind of connection uses.
+type ticketPartition struct {
+	cache  utls.ClientSessionCache
+	prefix string
+}
+
+func (p ticketPartition) Get(key string) (*utls.ClientSessionState, bool) {
+	return p.cache.Get(p.prefix + key)
+}
+
+func (p ticketPartition) Put(key string, cs *utls.ClientSessionState) {
+	p.cache.Put(p.prefix+key, cs)
+}
+
+// ticketsFor is the session's ticket cache as a connection under spec sees
+// it: the whole cache for a family that partitions nothing, else the part
+// for the connection's top-level site and credentials kind.
+func (s *Session) ticketsFor(spec dialSpec) utls.ClientSessionCache {
+	if s.tlsSessions == nil || (!spec.anon && spec.site == "") {
+		return s.tlsSessions
+	}
+	prefix := spec.site + "\x00"
+	if spec.anon {
+		prefix = "anon:" + prefix
+	}
+	return ticketPartition{cache: s.tlsSessions, prefix: prefix}
+}
+
 // ticketGroupHosts bounds a group: the hosts of one identity, generously.
 const ticketGroupHosts = 256
 

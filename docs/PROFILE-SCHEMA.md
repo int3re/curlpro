@@ -216,10 +216,11 @@ from "not set".
 parsing. The loader enables `DisallowUnknownFields`, so a field absent from the
 Go structures in `internal/profile` is rejected. Implemented today: `tls` —
 `raw_client_hello`, `client_hello_spec`, `cipher_suites`, `compression_methods`,
-`extensions`, `signature_algorithms`, `alpn`, `permute_extensions`; `http1` —
+`extensions`, `signature_algorithms`, `alpn`, `permute_extensions`,
+`resume_omits_session_ticket`, `retry_omits_cert_compression`; `http1` —
 `order`, `connection`; `http2` — `settings`, `connection_window_update`,
 `pseudo_order`, `stream_weight`, `stream_exclusive`, `stream_weights`,
-`stream_weight_urgency`, `priority_frames`, `hpack_indexing_policy`, `hpack_name_index`, `hpack_huffman`, `disable_cookie_split`, `data_frame_max_size`; `http3` — `settings`,
+`stream_weight_urgency`, `priority_frames`, `first_stream_id`, `hpack_indexing_policy`, `hpack_name_index`, `hpack_huffman`, `disable_cookie_split`, `data_frame_max_size`; `http3` — `settings`,
 `settings_order`, `pseudo_order`, `send_grease_frame`, `priority_param`; `quic` —
 `parrot`, `connection_options`, `send_initial_rtt`,
 `legacy_version_information_id`, `grease_version_first`; `headers` —
@@ -261,6 +262,7 @@ is Chrome 146's and which carries headers and orders only.
 | `quic_client_hello`, `quic_psk_client_hello` | separate specs for QUIC |
 | `allow_blunt_mimicry` | reproduce unknown extensions verbatim (carefully — stale key_shares) |
 | `resume_omits_session_ticket` | the resuming ClientHello has no `session_ticket` extension. Firefox (NSS offers the TLS 1.2 ticket slot only when it holds no TLS 1.3 ticket — measured on Firefox 156); Chromium keeps it. A pointer, so a delta can turn it off |
+| `retry_omits_cert_compression` | the hello of a retry has no `compress_certificate` extension (27): a request Firefox sends again, after the connection it went out on died under it, is on a socket flagged IS_RETRY, and `nsNSSIOLayer` sets the compression algorithms only without the flag (133 to 159 alike). Applied on the resend after a reused connection died; every other hello is the profile's. Measured on Firefox 159.0.1 with `hcapture -close` (0.41); Chromium sets its algorithms once for every connection. A pointer, so a delta can turn it off |
 | `signature_algorithms` | the sigalgs for TCP |
 | `quic_signature_algorithms` | **separately**: Chrome 150 sends ML-DSA over TCP but not over QUIC |
 | `delegated_credential_algorithms` | ext 34 (Firefox) |
@@ -299,9 +301,10 @@ all.
 | `settings`, `settings_order` | the id/value pairs and **the send order** |
 | `connection_window_update` | the WINDOW_UPDATE increment (Chrome: 15663105) |
 | `priority_frames` | standalone PRIORITY frames after the preface, in order: `[{stream_id, weight, exclusive, depends_on}]`, the weight as declared (1–256). The streams are odd and rising; the first request takes the stream after the last (Firefox before 2024: 3–13, then 15). The Akamai string lists them as `stream:exclusive:depends_on:weight` |
+| `first_stream_id` | the stream the client's count starts on — a connection's first request goes on it, the next on every second one after. Absent, 1: Chromium (`net/spdy`: `kFirstStreamId`) and Safari. **3 for Gecko and okhttp**: Firefox's `Http2Session` leaves stream 1 to an HTTP/1.1 Upgrade it never makes (`mNextStreamID(3)`), okhttp's `Http2Connection` does the same. PRIORITY frames take their streams off the same count and the first request then follows the last of them, so with `priority_frames` this may not name a stream past that one. No fingerprint string carries the number; measured on Firefox 159.0.1 and 161.0.1 and Chrome 158, okhttp's read from its source (0.41) |
 | `header_priority` | PRIORITY on the HEADERS frame: `{stream_dep, exclusive, weight}` |
 | `stream_weight`, `stream_exclusive` | the priority on the HEADERS frame. ⚠ on the wire the weight is one less (RFC 7540): Chrome 256, Firefox 42. **Zero means "do not send"**: that is how Safari behaves. An absent field hands the decision to the library, and its default (255, exclusive) is right only for Chrome |
-| `stream_weights` | the HEADERS weight (1–256) by what the request is: `"navigate"`, `"fetch"`, or a kind of the `resources` section; a request whose key is absent takes `stream_weight`. Firefox weighs by its loader's priority (`Http2StreamBase::SetPriority`, 22 minus it): 42 a document or a preload, 22 a fetch, a frame, a script or a stylesheet, 32 a font, 12 an image, 23 a CSS image, 2 a beacon or a prefetch — measured on Firefox 160 and 161 (0.40) |
+| `stream_weights` | the HEADERS weight (1–256) by what the request is: `"navigate"`, `"fetch"`, or a kind of the `resources` section; a request whose key is absent takes `stream_weight`. Firefox weighs by its loader's priority (`Http2StreamBase::SetPriority`, 22 minus it): 42 a document or a preload, 22 a fetch, a frame, a script or a stylesheet, 32 a font, 12 an image, 23 a CSS image, 2 a beacon or a prefetch — measured on Firefox 161 (0.40) and 159.0.1 (0.41) |
 | `stream_weight_urgency` | eight weights, the HEADERS weight by the urgency of the request's own `priority` header (RFC 9218, u=0 first; no `u` is 3), on a profile whose navigation set carries `priority`: Chromium derives both from one RequestPriority — `[256, 220, 183, 147, 110, 74, 37, 1]`, measured on Chrome 158 (0.40). Concurrent streams in Chrome also depend on the newest open one of the same or a higher priority; that chain is not reproduced |
 | `no_rfc7540_priorities` | Safari 26 |
 | `pseudo_order` | `[":method", ":authority", ":scheme", ":path"]` |

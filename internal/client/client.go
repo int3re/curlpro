@@ -670,11 +670,11 @@ func (s *Session) SetPage(page string) error {
 // hasTicket reports whether the session holds a TLS ticket for a host — that
 // is, whether the next connection to it will try to resume. uTLS keys its
 // cache by the ServerName, which is the host the dial sets.
-func (s *Session) hasTicket(host string) bool {
+func (s *Session) hasTicket(spec dialSpec, host string) bool {
 	if s.tlsSessions == nil {
 		return false
 	}
-	_, ok := s.tlsSessions.Get(host)
+	_, ok := s.ticketsFor(spec).Get(host)
 	return ok
 }
 
@@ -1213,7 +1213,8 @@ func New(p *profile.Profile, opts Options) (*Session, error) {
 	if opts.Resume {
 		// Thirty-two hosts is generous for one identity and small enough that
 		// an abandoned session costs nothing. A named group is shared.
-		s.tlsSessions = utls.NewLRUClientSessionCache(32)
+		// Keyed by host within a site and a credentials kind (tickets.go).
+		s.tlsSessions = utls.NewLRUClientSessionCache(64)
 		if opts.TicketCache != "" {
 			s.tlsSessions = sharedTickets(opts.TicketCache)
 		}
@@ -1573,6 +1574,11 @@ func (s *Session) send(r *Request, deadline time.Time) (*http.Response, context.
 	}
 	if d := s.expectContinue(); d > 0 {
 		req = req.WithContext(context.WithValue(req.Context(), expectKey{}, d))
+	}
+	// The resend after a reused connection died: its dial is the browser's
+	// retry (handshakeTLS).
+	if r.freshConn {
+		req = req.WithContext(context.WithValue(req.Context(), resentKey{}, true))
 	}
 	// A header set given whole goes as given on HTTP/2 too: Cookie crumbs as
 	// they came, a joined Cookie as one field.
@@ -2019,9 +2025,15 @@ func (s *Session) handshakeTLS(dialCtx context.Context, raw net.Conn, u *url.URL
 		// the TLS 1.2 ticket slot only when it holds no TLS 1.3 ticket. Chrome
 		// keeps it. The profile says which, and the cache says whether this
 		// connection will resume at all — the first hello must stay as captured.
-		if s.profile.TLS.ResumeOmitsSessionTicket != nil && *s.profile.TLS.ResumeOmitsSessionTicket && s.hasTicket(u.Hostname()) {
+		if s.profile.TLS.ResumeOmitsSessionTicket != nil && *s.profile.TLS.ResumeOmitsSessionTicket && s.hasTicket(ds, u.Hostname()) {
 			dropSessionTicket(spec)
 		}
+	}
+	// Firefox's hello for a request it sends again, after the connection it
+	// went out on died, offers no certificate compression (its socket is
+	// flagged IS_RETRY). The first hello and every other stay as captured.
+	if t := s.profile.TLS.RetryOmitsCertCompression; t != nil && *t && resent(dialCtx) {
+		dropCertCompression(spec)
 	}
 
 	// ALPN lives inside the spec, and ApplyPreset overrides Config.NextProtos.
@@ -2066,8 +2078,10 @@ func (s *Session) handshakeTLS(dialCtx context.Context, raw net.Conn, u *url.URL
 		// One cache per session: tickets belong to the identity, and sharing
 		// them between sessions would let two identities be linked by the very
 		// mechanism meant to make each look like a returning browser — unless
-		// the caller names one identity's group (Options.TicketCache).
-		cfg.ClientSessionCache = s.tlsSessions
+		// the caller names one identity's group (Options.TicketCache). The
+		// connection sees the part of it for its own site and credentials
+		// kind, as the browser's does (tickets.go).
+		cfg.ClientSessionCache = s.ticketsFor(ds)
 	} else {
 		cfg.SessionTicketsDisabled = true
 	}
@@ -2211,6 +2225,10 @@ func (s *Session) transport() *http2.Transport {
 	tr.HPACKHuffmanAlways = h2.HPACKHuffman == "always"
 	tr.DisableCookieSplit = h2.DisableCookieSplit != nil && *h2.DisableCookieSplit
 	tr.DataFrameMaxSize = h2.DataFrameMaxSize
+	// The stream the connection's first request takes, where the browser
+	// does not count from 1 (Gecko and okhttp start on 3). With PRIORITY
+	// frames fhttp moves it past the last of them whatever this says.
+	tr.InitialStreamID = h2.FirstStreamID
 	// fhttp writes them after the WINDOW_UPDATE and moves the first request's
 	// stream past the last of them.
 	for _, f := range h2.PriorityFrames {

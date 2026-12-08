@@ -325,6 +325,14 @@ func toDelta(p *profile.Profile, basedOn, dir string) (*profile.Profile, error) 
 	seen.HPACKIndexingPolicy, seen.HPACKNameIndex = base.HTTP2.HPACKIndexingPolicy, base.HTTP2.HPACKNameIndex
 	seen.HPACKHuffman, seen.DisableCookieSplit = base.HTTP2.HPACKHuffman, base.HTTP2.DisableCookieSplit
 	seen.DataFrameMaxSize = base.HTTP2.DataFrameMaxSize
+	// Nor what the browser's other kinds of request weigh: the stand sees
+	// one navigation.
+	seen.StreamWeights, seen.StreamWeightUrgency = base.HTTP2.StreamWeights, base.HTTP2.StreamWeightUrgency
+	// A HEADERS frame without a priority block did not show the stand its
+	// stream (buildProfile): that one is the parent's.
+	if w := p.HTTP2.StreamWeight; w != nil && *w == 0 {
+		seen.FirstStreamID = base.HTTP2.FirstStreamID
+	}
 	if !reflect.DeepEqual(seen, base.HTTP2) {
 		delta.HTTP2 = p.HTTP2
 	}
@@ -1002,15 +1010,45 @@ func buildProfile(name string, details []echoDetail) (*profile.Profile, error) {
 	}
 	p.Headers.Order = withSlots(p.Headers.Order, p.Headers.UserAgent)
 
-	// Priority from the HEADERS frame: on the wire the weight is one less (RFC 7540).
-	for _, pr := range frames.Priorities {
-		if pr.StreamId == 1 {
-			w := pr.Weight + 1
-			p.HTTP2.StreamWeight = &w
-			ex := pr.Exclusive
-			p.HTTP2.StreamExclusive = &ex
-			break
+	// The echo-server lists, under the request's own stream, the priority
+	// block of its HEADERS frame — when the frame carried one. That stream
+	// is where the client's count starts: 1 for Chromium, 3 for Gecko. Until
+	// 0.41 only stream 1 was looked for, so a captured Firefox got neither
+	// its weight (fhttp then sent Chrome's, issues-5) nor its stream
+	// (issues-6). A client that sends no block (Safari, okhttp) is recorded
+	// as that, stream_weight 0 — absent, fhttp would add Chrome's — and its
+	// stream the stand does not show: first_stream_id is the parent's, or
+	// the profile's to state.
+	setWeight := func(weight uint16, exclusive bool) {
+		w := weight + 1 // on the wire the weight is one less (RFC 7540)
+		p.HTTP2.StreamWeight, p.HTTP2.StreamExclusive = &w, &exclusive
+	}
+	switch n := len(frames.Priorities); n {
+	case 0:
+		var none uint16
+		p.HTTP2.StreamWeight = &none
+		fmt.Println("  the HEADERS frame carried no priority block: stream_weight 0. The stand does not show " +
+			"such a request's stream — state http2.first_stream_id if the client does not open on 1")
+	case 1:
+		pr := frames.Priorities[0]
+		setWeight(pr.Weight, pr.Exclusive)
+		if pr.StreamId != 1 {
+			p.HTTP2.FirstStreamID = pr.StreamId
 		}
+		fmt.Printf("  the first request went on stream %d, weight %d\n", pr.StreamId, pr.Weight+1)
+	default:
+		// Several blocks are standalone PRIORITY frames before the request's
+		// own, or more requests than one: the list does not say which. The
+		// block on stream 1 is taken, as before, and nothing else is guessed;
+		// cmd/hcapture shows the frames themselves (h2_opening).
+		for _, pr := range frames.Priorities {
+			if pr.StreamId == 1 {
+				setWeight(pr.Weight, pr.Exclusive)
+				break
+			}
+		}
+		fmt.Printf("  the echo-server listed %d priority blocks: PRIORITY frames and the first request's stream "+
+			"are not read from them — record the opening with cmd/hcapture\n", n)
 	}
 
 	fmt.Printf("\ncollected: %d samples, %d extensions, %d headers, ClientHello %d bytes\n",

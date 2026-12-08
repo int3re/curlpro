@@ -31,6 +31,14 @@ type Fingerprint struct {
 	JA4R     string `json:"ja4_r"`
 
 	Akamai string `json:"akamai"`
+	// HTTP2Frames is the HTTP/2 connection's opening, frame by frame: the
+	// SETTINGS, the WINDOW_UPDATE, any PRIORITY frames, and the HEADERS
+	// frame of the same plain GET the header preview describes — its stream,
+	// its flags and its priority. What Akamai leaves out is here: the stream
+	// a browser's first request goes on is 1 for Chromium and Safari and 3
+	// for Firefox, and the string reads the same for both. Empty on a
+	// session forced to HTTP/1.1.
+	HTTP2Frames []H2Frame `json:"http2_frames"`
 
 	Ciphers    []string `json:"ciphers"`
 	Extensions []string `json:"extensions"`
@@ -223,6 +231,17 @@ func (s *Session) Fingerprint(rawURL string) (Fingerprint, error) {
 	out.JA4HHTTP1 = fingerprint.JA4H(fingerprint.JA4HRequest{
 		Method: "GET", Proto: "HTTP/1.1", Headers: pairsH1})
 	out.JA4HAvailable = fingerprint.JA4HAvailable
+	// The opening of the HTTP/2 connection that GET would go on, weighed as
+	// the profile weighs it: Chromium by the request's own priority header.
+	if !s.opts.ForceHTTP1 {
+		prio := ""
+		for _, kv := range pairs {
+			if len(kv.Name) == len("priority") && equalFold(kv.Name, "priority") {
+				prio = kv.Value
+			}
+		}
+		out.HTTP2Frames = s.h2Opening(&Request{Method: "GET", URL: u.String()}, prio, true)
+	}
 	return out, nil
 }
 

@@ -642,6 +642,18 @@ type TLSSpec struct {
 	// measured on Firefox 156, 2026-09-19); Chromium keeps it (Chrome 153, the
 	// same day). A pointer so a delta can turn it off.
 	ResumeOmitsSessionTicket *bool `json:"resume_omits_session_ticket,omitempty"`
+	// RetryOmitsCertCompression says the browser offers no certificate
+	// compression (extension 27) on the connection a request is sent again
+	// on, after the one it went out on died under it. Firefox does: a
+	// restarted transaction's socket carries IS_RETRY, and nsNSSIOLayer sets
+	// the compression algorithms only without it (133 to 159 alike).
+	// Measured on Firefox 159.0.1 (2026-12-08, hcapture -close: the request
+	// that raced a closing connection came on one whose hello had 16
+	// extensions, the rest 17 — capture/h2open/firefox-159-close.json);
+	// first seen on the wire by a field report (issues-6). Chromium sets
+	// its algorithms once for every connection and has no such rule. A
+	// pointer so a delta can turn it off.
+	RetryOmitsCertCompression *bool `json:"retry_omits_cert_compression,omitempty"`
 }
 
 // BluntMimicry reports whether unknown extensions are reproduced.
@@ -661,8 +673,8 @@ type HTTP2Spec struct {
 	// nsISupportsPriority (Http2StreamBase::SetPriority: 22 minus it, RFC
 	// 7540's count) — 42 a document, 22 a fetch, 12 an image, 32 a font —
 	// and the profile says so per kind. A request whose key is absent takes
-	// stream_weight. Measured on Firefox 160 (2026-12-07, hcapture records
-	// the block since).
+	// stream_weight. Measured on Firefox 161.0.1 (2026-12-07, hcapture
+	// records the block since) and again on 159.0.1 the day after.
 	StreamWeights map[string]uint16 `json:"stream_weights,omitempty"`
 	// StreamWeightUrgency is the weight by the urgency of the request's own
 	// priority header (RFC 9218), u=0 first: Chromium derives both from one
@@ -676,6 +688,20 @@ type HTTP2Spec struct {
 	// (streams 3 to 13, its requests hanging off them). The first request
 	// then takes the stream after the last of them, as the browser's did.
 	PriorityFrames []PriorityFrame `json:"priority_frames,omitempty"`
+	// FirstStreamID is the stream the client's count starts on — the one a
+	// connection's first request goes on; the requests after it count up by
+	// two. Absent, it is 1: Chromium (net/spdy: kFirstStreamId) and Safari.
+	// Gecko starts on 3: Http2Session leaves 1 to an HTTP/1.1 Upgrade it
+	// never makes (mNextStreamID(3)); okhttp does the same (Http2Connection:
+	// nextStreamId = if (builder.client) 3 else 2). PRIORITY frames take
+	// their streams off the same count, and the first request then goes
+	// right after the last of them whatever this says (Firefox before 2024:
+	// frames on 3 to 13, the request on 15). No fingerprint string carries
+	// the number — the Akamai one reads the same for a profile on 1 and a
+	// Firefox on 3 — and an anti-bot told the two apart by it (issues-6,
+	// 2026-12-08). Measured on Firefox 159.0.1 and 161.0.1 and on Chrome 158
+	// that day; hcapture records the stream since.
+	FirstStreamID uint32 `json:"first_stream_id,omitempty"`
 
 	// HPACKIndexingPolicy is how each field goes into the header block, by
 	// its lowercase name, "default" naming the rest: "incremental" (into
@@ -717,6 +743,18 @@ func HPACKNeverBelow(mode string) (int, bool) {
 		return 0, false
 	}
 	return n, true
+}
+
+// FirstStream is the stream a connection's first request goes on: the one
+// after the last PRIORITY frame, else what first_stream_id says, else 1.
+func (h HTTP2Spec) FirstStream() uint32 {
+	if n := len(h.PriorityFrames); n > 0 {
+		return h.PriorityFrames[n-1].StreamID + 2
+	}
+	if h.FirstStreamID != 0 {
+		return h.FirstStreamID
+	}
+	return 1
 }
 
 // PriorityFrame is one standalone PRIORITY frame. Weight is as declared,
@@ -1271,6 +1309,19 @@ func (p *Profile) validate() error {
 		}
 		last = f.StreamID
 	}
+	// A client's streams are odd. The PRIORITY frames take theirs off the
+	// count first_stream_id starts, and the transport puts the first request
+	// right after the last of them: a count said to start later than that
+	// would not be what goes out.
+	if id := p.HTTP2.FirstStreamID; id != 0 {
+		switch {
+		case id%2 == 0 || id > 1<<31-1:
+			return fmt.Errorf("http2.first_stream_id %d is not an odd stream identifier", id)
+		case last != 0 && id > last+2:
+			return fmt.Errorf("http2.first_stream_id %d: after priority_frames the first request takes stream %d",
+				id, last+2)
+		}
+	}
 	// The SETTINGS order must cover every setting: an uncovered one would go last,
 	// sorted by identifier — that is, not where the browser sends it, and without
 	// a single warning.
@@ -1408,6 +1459,9 @@ func merge(dst, src *Profile) {
 	if src.TLS.ResumeOmitsSessionTicket != nil {
 		dst.TLS.ResumeOmitsSessionTicket = src.TLS.ResumeOmitsSessionTicket
 	}
+	if src.TLS.RetryOmitsCertCompression != nil {
+		dst.TLS.RetryOmitsCertCompression = src.TLS.RetryOmitsCertCompression
+	}
 
 	if src.HTTP2.Settings != nil {
 		dst.HTTP2.Settings = src.HTTP2.Settings
@@ -1432,6 +1486,9 @@ func merge(dst, src *Profile) {
 	}
 	if src.HTTP2.PriorityFrames != nil {
 		dst.HTTP2.PriorityFrames = src.HTTP2.PriorityFrames
+	}
+	if src.HTTP2.FirstStreamID != 0 {
+		dst.HTTP2.FirstStreamID = src.HTTP2.FirstStreamID
 	}
 	if src.HTTP2.HPACKIndexingPolicy != nil {
 		dst.HTTP2.HPACKIndexingPolicy = src.HTTP2.HPACKIndexingPolicy

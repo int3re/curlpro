@@ -646,9 +646,16 @@ with curlpro.Session("chrome-151-windows") as s:
     fp = s.fingerprint()
     print(fp.ja4)       # t13d1516h2_8daaf6152771_806a8c22fdea
     print(fp.akamai)    # 1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p
+    print(fp.first_stream)  # 1 — поток первого запроса; у профиля Firefox будет 3
     print(fp.headers)   # порядок имён, как они уйдут
     fp.client_hello     # сам ClientHello: байты, key_share свежие на каждый вызов
 ```
+
+`fp.http2_frames` — начало соединения HTTP/2 по кадрам: SETTINGS,
+WINDOW_UPDATE и кадр HEADERS первого запроса с его потоком, флагами и
+приоритетом. Строка Akamai хранит часть этого и не хранит номер потока, а он
+равен 1 у Chromium и Safari и 3 у Firefox: профиль и браузер могут совпадать
+во всех строках отпечатка и расходиться здесь.
 
 `headers_for()` отвечает на тот же вопрос про конкретный запрос, а не про
 обычный GET — с его методом, режимом, страницей и заголовками, — так что своего

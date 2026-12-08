@@ -171,6 +171,21 @@ type record struct {
 	// reproduce. Recorded since 2026-12-07: before it no stand saw this block,
 	// and the Firefox profiles sent Chrome's (issues-5).
 	H2Priority *h2Priority `json:"h2_priority,omitempty"`
+	// H2Stream is the stream the request came on. A connection's first
+	// request shows where the client starts counting: Chromium on 1, Gecko on
+	// 3 (Http2Session keeps 1 for an Upgrade it never makes) — what
+	// http2.first_stream_id reproduces. Recorded since 2026-12-08: before it
+	// no stand saw the number, and the Firefox profiles opened on 1
+	// (issues-6).
+	H2Stream uint32 `json:"h2_stream,omitempty"`
+	// H2Opening is every frame the client sent on the connection up to and
+	// with this request's HEADERS, in order, on the connection's first
+	// request only: the frames a profile's http2 section has to reproduce
+	// whole — type, stream, flags and what each says — where the Akamai
+	// string keeps the SETTINGS, the WINDOW_UPDATE and the PRIORITY frames
+	// and drops the rest. A SETTINGS ACK is among them when the client read
+	// the stand's SETTINGS first; where it falls is timing, not fingerprint.
+	H2Opening []h2Frame `json:"h2_opening,omitempty"`
 }
 
 type h2Priority struct {
@@ -178,6 +193,65 @@ type h2Priority struct {
 	Weight    int    `json:"weight,omitempty"`
 	DependsOn uint32 `json:"depends_on"`
 	Exclusive bool   `json:"exclusive"`
+}
+
+// h2Frame is one frame of a connection's opening, as the client sent it.
+type h2Frame struct {
+	Type   string   `json:"type"`
+	Stream uint32   `json:"stream"`
+	Flags  []string `json:"flags,omitempty"`
+	// Settings are a SETTINGS frame's pairs, "id:value", in send order.
+	Settings []string `json:"settings,omitempty"`
+	// Increment is a WINDOW_UPDATE's.
+	Increment uint32 `json:"increment,omitempty"`
+	// Priority is a PRIORITY frame's block, or a HEADERS frame's when its
+	// PRIORITY flag is set: the weight as RFC 7540 counts it (1–256).
+	Priority *h2FramePriority `json:"priority,omitempty"`
+}
+
+type h2FramePriority struct {
+	Weight    int    `json:"weight"`
+	DependsOn uint32 `json:"depends_on"`
+	Exclusive bool   `json:"exclusive"`
+}
+
+// h2FlagNames are the flags of the frame types an opening carries.
+var h2FlagNames = map[http2.FrameType][]struct {
+	bit  http2.Flags
+	name string
+}{
+	http2.FrameSettings: {{0x1, "ACK"}},
+	http2.FramePing:     {{0x1, "ACK"}},
+	http2.FrameHeaders:  {{0x1, "END_STREAM"}, {0x4, "END_HEADERS"}, {0x8, "PADDED"}, {0x20, "PRIORITY"}},
+	http2.FrameData:     {{0x1, "END_STREAM"}, {0x8, "PADDED"}},
+}
+
+// describeH2 reads one frame into its record.
+func describeH2(f http2.Frame) h2Frame {
+	h := f.Header()
+	out := h2Frame{Type: h.Type.String(), Stream: h.StreamID}
+	for _, fl := range h2FlagNames[h.Type] {
+		if h.Flags&fl.bit != 0 {
+			out.Flags = append(out.Flags, fl.name)
+		}
+	}
+	switch f := f.(type) {
+	case *http2.SettingsFrame:
+		_ = f.ForeachSetting(func(s http2.Setting) error {
+			out.Settings = append(out.Settings, fmt.Sprintf("%d:%d", uint16(s.ID), s.Val))
+			return nil
+		})
+	case *http2.WindowUpdateFrame:
+		out.Increment = f.Increment
+	case *http2.PriorityFrame:
+		out.Priority = &h2FramePriority{Weight: int(f.Weight) + 1, DependsOn: f.StreamDep, Exclusive: f.Exclusive}
+	case *http2.MetaHeadersFrame:
+		if f.HasPriority() {
+			out.Priority = &h2FramePriority{Weight: int(f.Priority.Weight) + 1, DependsOn: f.Priority.StreamDep,
+				Exclusive: f.Priority.Exclusive}
+		}
+	}
+	return out
 }
 
 type srv struct {
@@ -877,6 +951,9 @@ func (s *srv) serveH2(c net.Conn, resumed bool, hello []byte, connID int) {
 	}
 
 	pending := map[uint32]record{}
+	// opening collects the connection's frames up to its first HEADERS.
+	var opening []h2Frame
+	opened := false
 	for {
 		f, err := fr.ReadFrame()
 		if err != nil {
@@ -884,6 +961,9 @@ func (s *srv) serveH2(c net.Conn, resumed bool, hello []byte, connID int) {
 				fmt.Fprintf(os.Stderr, "conn c%d: read ended after %d requests: %v\n", connID, answered, err)
 			}
 			return
+		}
+		if !opened {
+			opening = append(opening, describeH2(f))
 		}
 		switch f := f.(type) {
 		case *http2.SettingsFrame:
@@ -893,7 +973,11 @@ func (s *srv) serveH2(c net.Conn, resumed bool, hello []byte, connID int) {
 		case *http2.PingFrame:
 			_ = fr.WritePing(true, f.Data)
 		case *http2.MetaHeadersFrame:
-			r := record{Proto: "h2", Resumed: resumed, Conn: connID, HPACK: hpackwire.Reps(tap.Take(f.StreamID))}
+			r := record{Proto: "h2", Resumed: resumed, Conn: connID, HPACK: hpackwire.Reps(tap.Take(f.StreamID)),
+				H2Stream: f.StreamID}
+			if !opened {
+				opened, r.H2Opening = true, opening
+			}
 			r.H2Priority = &h2Priority{Flag: f.HasPriority()}
 			if r.H2Priority.Flag {
 				r.H2Priority.Weight = int(f.Priority.Weight) + 1

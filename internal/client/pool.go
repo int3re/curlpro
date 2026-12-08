@@ -490,9 +490,11 @@ func (s *Session) conn(ctx context.Context, u *url.URL, spec dialSpec, fresh boo
 	// While the handshake ran, another call may have opened a connection. For
 	// HTTP/2 a second one is useless — streams multiplex, so the new one closes.
 	// For HTTP/1.1 parallel requests live on separate connections, so the new one stays.
-	// A resend asked for a new connection on purpose, and keeps it.
+	// A resend asked for a new connection on purpose, and keeps it. Only a
+	// connection of the request's own kind counts: the other kind's was
+	// looked at before the dial, and the browser keeps what it then opened.
 	if c.h2 != nil && !s.opts.DisableKeepAlive && !fresh {
-		if old := s.pickLocked(spec); old != nil && old.h2 != nil {
+		if old := s.pickOwnLockedAt(spec, time.Now()); old != nil && old.h2 != nil {
 			old.acquire()
 			old.lastUsed = time.Now()
 			old.handed++
@@ -582,6 +584,31 @@ func (s *Session) pickLocked(spec dialSpec) *conn {
 // sweep runs at most every sweepEvery, and an expired connection must not be
 // handed out in between.
 func (s *Session) pickLockedAt(spec dialSpec, now time.Time) *conn {
+	if c := s.pickOwnLockedAt(spec, now); c != nil {
+		return c
+	}
+	// Firefox: with no connection of its own kind, a request rides an
+	// HTTP/2 connection of the other kind that is experienced
+	// (ConnPolicy.ShareExperienced). HTTP/1.1 connections are never shared.
+	if s.connPolicy.ShareExperienced {
+		other := spec
+		other.anon = !spec.anon
+		ttl := s.idleTTL()
+		for _, c := range s.conns[other] {
+			if c.h2 == nil || !c.experienced() || (c.busy.Load() == 0 && now.Sub(c.lastUsed) > ttl) {
+				continue
+			}
+			if c.usable() && c.canTake() {
+				return c
+			}
+		}
+	}
+	return nil
+}
+
+// pickOwnLockedAt picks a connection under the request's own key, or one
+// that took the key on as an alias. Called under s.mu.
+func (s *Session) pickOwnLockedAt(spec dialSpec, now time.Time) *conn {
 	ttl := s.idleTTL()
 	for _, c := range s.conns[spec] {
 		if c.busy.Load() == 0 && now.Sub(c.lastUsed) > ttl {

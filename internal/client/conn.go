@@ -60,6 +60,10 @@ type conn struct {
 	// connection reports; set and cleared under Session.mu.
 	idleWatch chan error
 
+	// warm says the connection was up before any request was handed to it
+	// (Preconnect): its first request then makes it experienced, where a
+	// connection opened for a request needs a second. Under Session.mu.
+	warm bool
 	// handed counts the requests the pool gave the connection; under
 	// Session.mu. The first one is on a new connection, the rest on a reused.
 	handed int
@@ -83,6 +87,14 @@ func (c *conn) notePeer(raw net.Conn, state utls.ConnectionState, verified bool)
 	}
 	c.remote = raw.RemoteAddr().String()
 	c.leaf = state.PeerCertificates[0]
+}
+
+// experienced reports whether the connection has been handed a request
+// after it came up — what Firefox asks of an HTTP/2 connection before a
+// request of the other credentials kind may ride it
+// (ConnPolicy.ShareExperienced). Called under Session.mu.
+func (c *conn) experienced() bool {
+	return c.handed >= 2 || (c.warm && c.handed >= 1)
 }
 
 func newH2Conn(cc *http2.ClientConn, spec dialSpec) *conn {
@@ -519,6 +531,34 @@ func dropSessionTicket(spec *utls.ClientHelloSpec) {
 		kept = append(kept, e)
 	}
 	spec.Extensions = kept
+}
+
+// dropCertCompression removes the compress_certificate extension (27) from
+// a spec, however the profile gave it: parsed, or as raw bytes.
+func dropCertCompression(spec *utls.ClientHelloSpec) {
+	kept := spec.Extensions[:0:0]
+	for _, e := range spec.Extensions {
+		switch ext := e.(type) {
+		case *utls.UtlsCompressCertExtension:
+			continue
+		case *utls.GenericExtension:
+			if ext.Id == 27 {
+				continue
+			}
+		}
+		kept = append(kept, e)
+	}
+	spec.Extensions = kept
+}
+
+// resentKey marks the context of a request sent again after the reused
+// connection it first went out on died: the dial under it is the browser's
+// retry, which Firefox's hello shows (TLSSpec.RetryOmitsCertCompression).
+type resentKey struct{}
+
+func resent(ctx context.Context) bool {
+	v, _ := ctx.Value(resentKey{}).(bool)
+	return v
 }
 
 // hybridGroup reports whether a group is a post-quantum hybrid:

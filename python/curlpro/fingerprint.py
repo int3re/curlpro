@@ -15,6 +15,7 @@ JA3N and the Akamai string all match what the oracle reported.
 from __future__ import annotations
 
 import base64
+import json
 from typing import Any
 
 
@@ -73,6 +74,41 @@ class Fingerprint:
     def akamai(self) -> str:
         """The HTTP/2 fingerprint: SETTINGS|WINDOW_UPDATE|PRIORITY|pseudo-order."""
         return self._d.get("akamai", "")
+
+    @property
+    def http2_frames(self) -> list[dict[str, Any]]:
+        """The HTTP/2 connection's opening, frame by frame.
+
+        What the session sends before and with its first request: the
+        SETTINGS, the WINDOW_UPDATE, any PRIORITY frames, and the HEADERS
+        frame of the same plain GET :attr:`headers` describes::
+
+            [{"type": "SETTINGS", "stream": 0, "settings": ["1:65536", "2:0", "4:131072", "5:16384"]},
+             {"type": "WINDOW_UPDATE", "stream": 0, "increment": 12517377},
+             {"type": "HEADERS", "stream": 3, "flags": ["END_STREAM", "END_HEADERS", "PRIORITY"],
+              "priority": {"weight": 42, "depends_on": 0, "exclusive": False}}]
+
+        :attr:`akamai` keeps three things of this and drops the rest — where
+        the request went, how its frame was flagged and what it weighed. The
+        stream is the one to look at: a browser's first request goes on
+        stream 1 in Chromium and Safari and on stream 3 in Firefox (and in
+        okhttp), and the Akamai string reads the same for both. A weight is
+        as RFC 7540 counts it, 1–256. The shape is the one ``hcapture``
+        records a browser's opening in (``h2_opening``), so a capture
+        compares with it as it is; an echo service that lists the frames it
+        received (``sent_frames`` at tls.peet.ws) says the same in its own
+        words. Empty on a session forced to HTTP/1.1. Part of :meth:`diff`.
+        """
+        return [dict(f) for f in self._d.get("http2_frames") or []]
+
+    @property
+    def first_stream(self) -> int:
+        """The stream the connection's first request goes on — the HEADERS
+        frame's in :attr:`http2_frames`; 0 on a session forced to HTTP/1.1."""
+        for f in self._d.get("http2_frames") or []:
+            if f.get("type") == "HEADERS":
+                return int(f.get("stream", 0))
+        return 0
 
     # -- the raw material --------------------------------------------------
 
@@ -229,6 +265,15 @@ class Fingerprint:
     #: the header list above all: there the order *is* the fingerprint.
     _UNORDERED = ("extensions",)
 
+    #: What :meth:`diff`, ``==`` and ``hash()`` compare. ``http2_frames``
+    #: joined them in 0.41: the Akamai string was the only HTTP/2 value
+    #: compared until then, and it does not carry the stream the first
+    #: request goes on — a Firefox profile on stream 1 equalled the browser,
+    #: which opens on 3.
+    _COMPARED = ("ja4", "ja3n", "akamai", "http2_frames", "ja4h", "ja4h_http1", "user_agent",
+                 "ciphers", "extensions", "curves", "sigalgs", "alpn",
+                 "headers", "headers_http1")
+
     def diff(self, other: "Fingerprint") -> dict[str, tuple[Any, Any]]:
         """What differs between two fingerprints.
 
@@ -245,9 +290,7 @@ class Fingerprint:
         unequal.
         """
         out: dict[str, tuple[Any, Any]] = {}
-        for key in ("ja4", "ja3n", "akamai", "ja4h", "ja4h_http1", "user_agent",
-                    "ciphers", "extensions", "curves", "sigalgs", "alpn",
-                    "headers", "headers_http1"):
+        for key in self._COMPARED:
             mine, theirs = self._d.get(key), other._d.get(key)
             if key in self._UNORDERED and isinstance(mine, list) and isinstance(theirs, list):
                 if sorted(mine) == sorted(theirs):
@@ -274,14 +317,28 @@ class Fingerprint:
         equal fingerprints always hash alike.
         """
         parts = []
-        for key in ("ja4", "ja3n", "akamai", "ja4h", "ja4h_http1", "user_agent",
-                    "ciphers", "extensions", "curves", "sigalgs", "alpn",
-                    "headers", "headers_http1"):
+        for key in self._COMPARED:
             v = self._d.get(key)
-            if isinstance(v, list):
+            if key == "http2_frames":
+                v = json.dumps(v, sort_keys=True)  # a list of dicts
+            elif isinstance(v, list):
                 v = tuple(sorted(v) if key in self._UNORDERED else v)
             parts.append((key, v))
         return hash(tuple(parts))
+
+    def _opening(self) -> str:
+        """The opening frames on one line: ``SETTINGS, WINDOW_UPDATE,
+        HEADERS on stream 3 (weight 42)``."""
+        parts = []
+        for f in self._d.get("http2_frames") or []:
+            text = str(f.get("type", "?"))
+            if f.get("stream"):
+                text += f" on stream {f['stream']}"
+            prio = f.get("priority")
+            if prio:
+                text += f" (weight {prio.get('weight')}{', exclusive' if prio.get('exclusive') else ''})"
+            parts.append(text)
+        return ", ".join(parts) or "-"
 
     def __repr__(self) -> str:
         return f"<Fingerprint {self.profile or '?'} ja4={self.ja4}>"
@@ -292,6 +349,7 @@ class Fingerprint:
             f"JA4      {self.ja4}",
             f"JA3N     {self.ja3n}",
             f"Akamai   {self.akamai}",
+            f"H2 open  {self._opening()}",
             f"JA4H     {self.ja4h}",
             f"ALPN     {', '.join(self.alpn)}",
             f"headers  {' '.join(self.headers)}",
