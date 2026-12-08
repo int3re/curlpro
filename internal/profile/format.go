@@ -11,9 +11,15 @@ package profile
 // minor off the profile updates while it could read them all. The format
 // was 0.33.0 (the HPACK, PRIORITY-frame and DATA-frame fields) until 0.40.0
 // brought http2.stream_weights and stream_weight_urgency: a library before
-// it would refuse the Firefox and Chromium profiles that carry them.
+// it would refuse the Firefox and Chromium profiles that carry them. 0.40.1
+// raised it with no new field: Safari 27's http3 section advertises an
+// active_connection_id_limit of 64, which a library before it reads and
+// cannot keep — uquic held four and closed the connection on the fifth ID a
+// server issued, after the handshake, under the request — and it sent a
+// 6:10485760 SETTINGS Safari does not. A value an older library mishandles
+// counts as one it refuses.
 //
 // Raise it to the coming release when a profile field is added, or a value
 // an older library refuses. TestTheProfileFormatIsDeclared fails when the
 // fields change, so the question is asked at least for those.
-const FormatVersion = "0.40.0"
+const FormatVersion = "0.40.1"

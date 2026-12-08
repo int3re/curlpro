@@ -281,6 +281,14 @@
       "frozen_os_by_version": {
         "26.0": "18_6"
       }
+    },
+    "safari-27-ios": {
+      "frozen_os": "18_7",
+      "versions": [
+        "27.0",
+        "27.0.1",
+        "27.2"
+      ]
     }
   },
   "firefox_linux": [

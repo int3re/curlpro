@@ -139,6 +139,24 @@ YANDEX_IOS_BUILDS = ["26.10.0.1738", "26.10.1.984", "26.10.3.674", "26.10.4.504"
 YANDEX_IOS_TEMPLATE = ("Mozilla/5.0 (iPhone; CPU iPhone OS {os_version} like Mac OS X) AppleWebKit/605.1.15 "
                        "(KHTML, like Gecko) Version/{version} YaBrowser/{full_version}.10 SA/3 Mobile/15E148 "
                        "Safari/604.1")
+# Chrome and Edge on the iPhone (derive-current.py, 2026-12-08): WebKit, and
+# a string with the real iOS version in three parts and the app's full build —
+# Edge adding Version/ with the iOS major and .0. They stand on safari-27-ios,
+# whose hello is iOS 27's, so their pools draw the iOS 27 releases
+# (support.apple.com/en-us/100100; 27.1 came for one new iPhone only) under
+# each build seen in traffic (useragents.io). Firefox on the iPhone writes the
+# frozen 18_7 and no build of the system: nothing varies, no pool.
+IOS_APPS = {
+    "crios-159-ios": {
+        "label": "Chrome", "builds": ["159.0.8154.57"],
+        "template": ("Mozilla/5.0 (iPhone; CPU iPhone OS {os_version} like Mac OS X) AppleWebKit/605.1.15 "
+                     "(KHTML, like Gecko) CriOS/{full_version} Mobile/15E148 Safari/604.1")},
+    "edgios-158-ios": {
+        "label": "Edge", "builds": ["158.0.4370.45", "158.0.4370.61"],
+        "template": ("Mozilla/5.0 (iPhone; CPU iPhone OS {os_version} like Mac OS X) AppleWebKit/605.1.15 "
+                     "(KHTML, like Gecko) EdgiOS/{full_version} Version/{version} Mobile/15E148 Safari/604.1")},
+}
+IOS_APP_VERSIONS = ["27.0", "27.0.1", "27.2", "27.2.1"]
 
 IOS_TEMPLATE = ("Mozilla/5.0 (iPhone; CPU iPhone OS {os_version} like Mac OS X) AppleWebKit/605.1.15 "
                 "(KHTML, like Gecko) Version/{version} Mobile/15E148 Safari/604.1")
@@ -306,6 +324,18 @@ def yandex_ios_devices(s: dict) -> list[dict]:
     return out
 
 
+def ios_app_devices(app: dict, s: dict) -> list[dict]:
+    """An iPhone app on WebKit: every iOS 27 release under each of its
+    builds, the version written in full (27_2_1, 27_0_0)."""
+    out = []
+    for v in IOS_APP_VERSIONS:
+        parts = v.split(".") + ["0"] * (3 - len(v.split(".")))
+        for b in app["builds"]:
+            out.append({"name": f"iPhone, iOS {v}, {app['label']} {b}", "os_version": "_".join(parts),
+                        "version": f"{parts[0]}.0", "full_version": b})
+    return out
+
+
 def ios_devices(spec: dict) -> list[dict]:
     """One identity per iOS version of the line; ``frozen_os`` is the OS token
     Safari 26 pins the string to while ``Version/`` keeps the real one."""
@@ -340,6 +370,9 @@ def wanted() -> dict[str, dict]:
             out[name]["client_hints"] = {"values": yandex_values(os_, s)}
     out[YANDEX_IOS] = {"devices": yandex_ios_devices(s), "device_kind": "iphone",
                        "user_agent_template": YANDEX_IOS_TEMPLATE}
+    for name, app in IOS_APPS.items():
+        out[name] = {"devices": ios_app_devices(app, s), "device_kind": "iphone",
+                     "user_agent_template": app["template"]}
     for p in sorted(PROFILES.glob("firefox-*-linux.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
         ua = d["headers"]["user_agent"]

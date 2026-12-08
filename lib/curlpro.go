@@ -267,7 +267,10 @@ func curlpro_free(s *C.char) {
 // it (http2.stream_weights, stream_weight_urgency; the profile format is
 // 0.40.0 for them), and post_quantum "mlkem" — X25519MLKEM768 in a hello
 // that lacks it, with the edit named in the fingerprint (hello_edits).
-const Version = "0.40.0"
+// 0.40.1: a patch — the newest Apple profiles (Firefox for macOS, Safari
+// 27.2, Chrome, Firefox and Edge on the iPhone) and WebKit's family for
+// every iOS profile. Nothing new in the ABI.
+const Version = "0.40.1"
 
 //export curlpro_version
 func curlpro_version() *C.char {

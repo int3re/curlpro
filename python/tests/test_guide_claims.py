@@ -32,7 +32,7 @@ def _profiles():
 
 def test_the_profile_count_and_families():
     names = NAMES
-    assert len(names) == 355
+    assert len(names) == 366
     assert set(names) <= set(curlpro.list_profiles())
     # By the resolved profile, not the file: a captured delta inherits nothing
     # from a base whose mark covers a part it brings itself (source.covers).
@@ -59,7 +59,8 @@ def test_the_profile_count_and_families():
     assert families("transcribed") == {"chrome": 108, "edge": 37, "firefox": 39, "safari": 22, "opera": 32,
                                        "brave": 1, "okhttp": 7, "zalando": 2, "nike": 2, "mesh": 4,
                                        "confirmed": 3, "mms": 1}
-    assert families("derived") == {"chrome": 15, "edge": 3, "opera": 4, "safari": 2, "yandex": 3}
+    assert families("derived") == {"chrome": 15, "edge": 3, "opera": 4, "safari": 3, "yandex": 3,
+                                   "firefox": 7, "crios": 1, "fxios": 1, "edgios": 1}
     # The transcriptions by source: wreq-util's replay a captured twin;
     # tls-client's carry its hello field for field (Brave 1.88 aside).
     by_source: dict[str, int] = {}
@@ -67,11 +68,11 @@ def test_the_profile_count_and_families():
         src = curlpro.capabilities(n)["source"]["from"]
         by_source[src] = by_source.get(src, 0) + 1
     assert by_source == {"github.com/0x676e67/wreq-util": 238, "github.com/bogdanfinn/tls-client": 20}
-    assert "355 profiles" in TEXT and "56 of them are captured whole" in TEXT and "24 Chrome" in TEXT
+    assert "366 profiles" in TEXT and "56 of them are captured whole" in TEXT and "24 Chrome" in TEXT
     assert "14 more are captured but for their HTTP/2 SETTINGS" in TEXT
     assert "238 are transcribed" in TEXT and "20 from `bogdanfinn/tls-client`" in TEXT
-    assert "27 are derived" in TEXT
-    assert "238" in LLMS and "355" in LLMS and "20 from `bogdanfinn/tls-client`" in LLMS
+    assert "38 are derived" in TEXT
+    assert "238" in LLMS and "366" in LLMS and "20 from `bogdanfinn/tls-client`" in LLMS
 
 
 def test_the_number_of_distinct_ja4_values():
@@ -111,7 +112,8 @@ def test_the_number_of_distinct_ja4_values():
 
 def test_which_profiles_have_http3_and_fetch_sets():
     curlpro.load_profiles(REPO / "profiles")
-    with_h3 = {"chrome-151-windows", "chrome-152-windows", "chrome-152-android", "yandex-26.8-android"}
+    with_h3 = {"chrome-151-windows", "chrome-152-windows", "chrome-152-android", "yandex-26.8-android",
+               "safari-27-macos", "safari-27.2-macos", "safari-27-ios"}
     for n in with_h3:
         with curlpro.Session(n, http3=True) as s:
             assert s.impersonate == n
@@ -136,6 +138,9 @@ def test_which_profiles_have_http3_and_fetch_sets():
                 curlpro.Session(n, mode="fetch")
     for n in sorted(with_h3):
         assert n in GUIDE and n in LLMS
+    count = sum("h3" in curlpro.capabilities(n)["protocols"] for n in NAMES)
+    assert count == 51
+    assert "51 have one" in GUIDE and "51 profiles have the section" in GUIDE and "51 profiles with one" in LLMS
 
 
 def test_the_device_pool_size():

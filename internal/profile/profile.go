@@ -465,6 +465,12 @@ func (p *Profile) Capabilities() Capabilities {
 	return c
 }
 
+// webkitOnly says a profile name is for iOS or iPadOS, where every browser is
+// WebKit whatever its name.
+func webkitOnly(name string) bool {
+	return strings.HasSuffix(name, "-ios") || strings.HasSuffix(name, "-ipados")
+}
+
 // familyOf is the browser family in a profile name: "safari" of safari-26-ios.
 func familyOf(name string) string {
 	if i := strings.Index(name, "-"); i > 0 {
@@ -1133,7 +1139,15 @@ func fold(name string, chain []*Profile) (*Profile, error) {
 	// thing the registry does.
 	out.BasedOn = chain[0].BasedOn
 	for _, link := range chain {
-		if f := familyOf(link.Name); knownFamily(f) {
+		f := familyOf(link.Name)
+		if webkitOnly(link.Name) && f != "safari" {
+			// Every browser on iOS and iPadOS is WebKit (App Store rule
+			// 2.5.6): Yandex or Chrome on the iPhone keeps WebKit's cookies,
+			// preflight and the rest, which the Safari it stands on gives.
+			// yandex-26.10-ios had Chromium's (2026-12-08).
+			continue
+		}
+		if knownFamily(f) {
 			out.family = f
 			break
 		}

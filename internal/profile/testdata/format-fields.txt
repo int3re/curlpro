@@ -1,4 +1,4 @@
-# FormatVersion 0.40.0
+# FormatVersion 0.40.1
 .based_on string
 .client_hints.fetch_order[].key string
 .client_hints.fetch_order[].value string

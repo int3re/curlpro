@@ -3,6 +3,7 @@ package h3
 import (
 	"crypto/rand"
 	"encoding/binary"
+	"slices"
 
 	"github.com/refraction-networking/uquic/quicvarint"
 )
@@ -59,6 +60,15 @@ func (f *Fingerprint) applySettings(sf *settingsFrame) {
 		return
 	}
 	sf.Order = f.SettingsOrder
+	// The frame carries the settings the profile lists and no others. The
+	// transport always had a header-size limit to declare and wrote it as
+	// 0x06 — Chrome lists 0x06, so it went unnoticed; Safari 27 sends 1:16383
+	// and 7:100 only (curl-impersonate's safari270 signature), and the stray
+	// 6:10485760 behind them was ours, not Safari's. The limit still applies
+	// to what the server sends; it is just not announced.
+	if len(f.SettingsOrder) > 0 && !slices.Contains(f.SettingsOrder, settingMaxFieldSectionSize) {
+		sf.MaxFieldSectionSize = -1
+	}
 	if !f.SendGreaseFrame {
 		return
 	}

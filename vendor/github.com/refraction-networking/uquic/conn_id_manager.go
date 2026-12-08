@@ -18,6 +18,10 @@ type newConnID struct {
 
 type connIDManager struct {
 	queue []newConnID
+	// [CURLPRO] limit is the active_connection_id_limit this client
+	// advertised (SetConnectionIDLimit); zero means
+	// protocol.MaxActiveConnectionIDs, quic-go's own.
+	limit uint64
 
 	highestProbingID uint64
 	pathProbing      map[pathID]newConnID // initialized lazily
@@ -65,7 +69,7 @@ func (h *connIDManager) Add(f *wire.NewConnectionIDFrame) error {
 	if err := h.add(f); err != nil {
 		return err
 	}
-	if len(h.queue) >= protocol.MaxActiveConnectionIDs {
+	if uint64(len(h.queue)) >= h.activeLimit() {
 		return &qerr.TransportError{ErrorCode: qerr.ConnectionIDLimitError}
 	}
 	return nil

@@ -59,6 +59,18 @@ def test_every_transcribed_profile_is_a_delta_with_a_note():
             # Sec-GPC, which Brave sends on every request, in the HTTP/1.1
             # and fetch orders of the Chrome 146 it stands beside.
             allowed |= {"http1"}
+        if p.stem in ("safari-27-macos", "safari-27.2-macos", "safari-27-ios"):
+            # Safari 27's HTTP/3 (0.40.1): SETTINGS and pseudo-headers from
+            # curl-impersonate's Safari 27 signatures, the QUIC hello derived
+            # from the TCP one (derive-current.py, quic_hello), the packet
+            # framed by the firefox116 parrot.
+            allowed |= {"http3", "quic"}
+            assert d["http3"] == {"settings": [{"id": 1, "value": 16383}, {"id": 7, "value": 100}],
+                                  "settings_order": [1, 7],
+                                  "pseudo_order": [":method", ":scheme", ":authority", ":path"],
+                                  "send_grease_frame": True}, p.name
+            assert d["quic"]["parrot"] == "firefox116" and d["quic"]["raw_client_hello"], p.name
+            assert "HTTP/3:" in d["source"]["note"] and "not a capture" in d["source"]["note"], p.name
         assert set(d) <= allowed, f"{p.name}: a transcribed delta carries {set(d)}"
         if "fetch" in d and p.stem != "brave-1.88-windows":
             assert p.name.startswith("safari-") and d["fetch"]["derived"] is True, p.name
@@ -80,6 +92,12 @@ def test_every_transcribed_profile_is_a_delta_with_a_note():
         elif "tls" in d and p.name.startswith("firefox-"):
             assert re.fullmatch(r"firefox-15[123]-\w+\.json", p.name) and set(d["tls"]) == {"cipher_suites"}, p.name
             assert 0xC009 not in d["tls"]["cipher_suites"] and "FIREFOX_151_0_RELEASE" in d["source"]["note"], p.name
+        elif p.stem == "safari-27-ios":
+            # iOS 27 sends macOS Safari's hello, not iOS 26's (curl-impersonate's
+            # safari270_ios signature): the captured safari-26.0.1-macos's, whole.
+            twin = json.loads((p.parent / "safari-26.0.1-macos.json").read_text(encoding="utf-8"))
+            assert d["source"]["kind"] == "derived" and d["tls"] == twin["tls"], p.name
+            assert "safari270_ios" in d["source"]["note"], p.name
         elif "tls" in d:
             assert d["source"]["kind"] == "derived" and set(d["tls"]) == {"trust_anchors"}, p.name
             assert int(p.name.split("-")[1]) >= 154 and "sorted bytewise" in d["source"]["note"], p.name

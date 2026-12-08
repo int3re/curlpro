@@ -68,6 +68,10 @@ _ENGINE_VERSION = {
     "chrome": re.compile(r"Chrome/(\d+)"),
     "edge": re.compile(r"Edg/(\d+)"),
     "firefox": re.compile(r"Firefox/(\d+)"),
+    # The iPhone apps on WebKit, named for their own token.
+    "crios": re.compile(r"CriOS/(\d+)"),
+    "fxios": re.compile(r"FxiOS/(\d+)"),
+    "edgios": re.compile(r"EdgiOS/(\d+)"),
 }
 
 

@@ -54,8 +54,37 @@ type h3Stand struct {
 	// priorities are the PRIORITY_UPDATE frames the client sent on its
 	// control stream, by the stream they name.
 	priorities map[uint64]string
+	// settings are the identifiers of each connection's SETTINGS frame, in
+	// the order sent, one entry per connection as they arrive.
+	settings [][]uint64
 	// ech is whether each connection's ECH was accepted, in order.
 	ech []bool
+}
+
+// settingsSince waits for a SETTINGS frame after the first n and returns its
+// identifiers: the control stream runs beside the request and may come later.
+func (s *h3Stand) settingsSince(t *testing.T, n int) []uint64 {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		s.mu.Lock()
+		if len(s.settings) > n {
+			got := s.settings[n]
+			s.mu.Unlock()
+			return got
+		}
+		s.mu.Unlock()
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("no SETTINGS frame arrived")
+	return nil
+}
+
+// settingsCount is how many SETTINGS frames have arrived so far.
+func (s *h3Stand) settingsCount() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.settings)
 }
 
 // h3Request is one request as it arrived, with the field order preserved.
@@ -241,6 +270,26 @@ func (s *h3Stand) readControl(r quicvarint.Reader) {
 		payload := make([]byte, n)
 		if _, err := io.ReadFull(r, payload); err != nil {
 			return
+		}
+		if frameType == h3FrameSettings {
+			var ids []uint64
+			for b := payload; len(b) > 0; {
+				id, used, err := quicvarint.Parse(b)
+				if err != nil {
+					break
+				}
+				b = b[used:]
+				_, used, err = quicvarint.Parse(b)
+				if err != nil {
+					break
+				}
+				b = b[used:]
+				ids = append(ids, id)
+			}
+			s.mu.Lock()
+			s.settings = append(s.settings, ids)
+			s.mu.Unlock()
+			continue
 		}
 		if frameType != priorityUpdateRequest {
 			continue

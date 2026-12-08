@@ -9,7 +9,36 @@ when its registry token is in the secrets ([bindings/README.md](../bindings/READ
 
 The first release was **0.2.0, 5 September 2026**:
 [pypi.org/project/curlpro](https://pypi.org/project/curlpro/). The current one is
-**0.40.0** — a minor, for a new value in the ABI. The HTTP/2 HEADERS frame's
+**0.40.1** — a patch: Apple's newest browsers, derived (no Mac or iPhone is on the
+stand; every User-Agent is a real string seen in traffic). Firefox 155 to 161
+for macOS on the Windows captures of the same versions, Safari 27.2 for macOS
+on the captured 26.0.1, an iOS 27 pool for `safari-27-ios`, and Chrome, Firefox
+and Edge on the iPhone — `crios-159-ios` (the real iOS version and the build),
+`fxios-162-ios`, `edgios-158-ios` — on Safari for iOS 27, since every browser on
+iOS is WebKit. Safari 27 was checked against curl-impersonate's Safari 27.0
+signatures: iOS 27 sends macOS Safari's hello where iOS 26.0 sent its own
+(AES-256 first among the TLS 1.3 suites, X25519MLKEM768, no session_ticket) and
+adds Upgrade-Insecure-Requests to a navigation; macOS 27 added zstd to
+Accept-Encoding — `safari-27-ios` and `safari-27-macos`, derived from Safari 26
+before, carry what the signatures show. A profile for iOS or
+iPadOS takes Safari's family — its cookies and preflight — whatever its name;
+`yandex-26.10-ios` had Chromium's. Safari 27 speaks HTTP/3: SETTINGS
+(`1:16383;7:100;GREASE`), pseudo-headers and QUIC transport parameters from
+the same signatures, the QUIC ClientHello derived from Safari's TCP one as
+BoringSSL builds it for QUIC (TLS 1.3 only), the Initial packet framed as
+uquic's `firefox116` parrot — the last two not measured. Two fixes came with
+it, both on every profile that speaks HTTP/3: uquic had held four connection
+IDs whatever the client advertised since its move to quic-go 0.59.1, so a
+client advertising more lost the connection to CONNECTION_ID_LIMIT_ERROR as
+soon as a server honoured the limit (Safari advertises 64) — it holds what was
+advertised again, a patch in the vendored `conn_id_manager.go` that
+`TestEveryHTTP3ProfileCompletesARequest` guards; and the SETTINGS frame
+carries only what the profile lists, where a `6:10485760` of the transport's
+had followed any profile that did not list 6. The profile format, and a
+bundle's `min_abi`, is 0.40.1: a library before it would read Safari 27's
+HTTP/3 and lose its connections. Nothing new in the ABI. 366 profiles, 56
+captured, 51 with HTTP/3.
+Before it, **0.40.0** — a minor, for a new value in the ABI. The HTTP/2 HEADERS frame's
 priority is the browser's on every request. The Firefox profiles from 155 had sent Chrome's — weight 256,
 exclusive, fhttp's default where a profile named none — and the others one
 weight for everything, where Firefox weighs a request by its loader (42 a

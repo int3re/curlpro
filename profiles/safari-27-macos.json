@@ -1,12 +1,12 @@
 {
   "name": "safari-27-macos",
-  "based_on": "safari-26.0-macos",
+  "based_on": "safari-26.0.1-macos",
   "source": {
     "kind": "derived",
-    "from": "https://support.apple.com/en-us/100100",
-    "date": "2026-09-26",
+    "from": "https://github.com/lexiforest/curl-impersonate/blob/71b5a036cb/tests/signatures/safari270.yaml",
+    "date": "2026-12-08",
     "path": "scripts/derive-current.py",
-    "note": "Derived, not captured: Safari 27 shipped for macOS 27, 26 and 15 on 2026-09-14. The User-Agent takes the form every Safari since 14 sends on a Mac (the OS frozen at Intel Mac OS X 10_15_7) with Version/27.0 — assumed, not seen; the ClientHello, HTTP/2 frames and header sets are the captured safari-26.0-macos's."
+    "note": "Derived, not captured here: Safari 27.0 shipped for macOS 27, 26 and 15 on 2026-09-14. curl-impersonate's safari270 signature (macOS 27.0, 2026-12-07, its partial format) matches the captured safari-26.0.1-macos field for field — the ClientHello's suites, extensions, groups and algorithms, the HTTP/2 SETTINGS, window and pseudo-header order, the header order — but for Accept-Encoding, which gained zstd; this profile stands on that capture with zstd added. The User-Agent is a real Safari 27.0 string seen in traffic (useragents.io, 2026-12-08). Replace with a capture from a Mac. HTTP/3: SETTINGS 1:16383 and 7:100 with a GREASE setting, the pseudo-headers m,s,a,p and the QUIC transport parameters in the order sent (9:8, 14:64, 15:auto, 1:300000, 4:16777216, 5:2097152, 6:2097152, 7:2097152) are curl-impersonate's safari270 signature's (the GREASE frame this library sends with a GREASE setting is not in the signature); the QUIC ClientHello is the one BoringSSL builds from this hello's configuration, as QUIC needs TLS 1.3 — the TLS 1.2 suites, extended_master_secret, renegotiation_info, ec_point_formats and 1.2 itself drop out, the session ID is empty, ALPN offers h3, quic_transport_parameters sits after supported_versions — not a capture; the Initial packet around it is framed in one CRYPTO frame (the firefox116 parrot), not measured either."
   },
   "headers": {
     "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15",
@@ -48,6 +48,33 @@
         "value": "gzip, deflate, br, zstd"
       }
     ]
+  },
+  "http3": {
+    "settings": [
+      {
+        "id": 1,
+        "value": 16383
+      },
+      {
+        "id": 7,
+        "value": 100
+      }
+    ],
+    "settings_order": [
+      1,
+      7
+    ],
+    "pseudo_order": [
+      ":method",
+      ":scheme",
+      ":authority",
+      ":path"
+    ],
+    "send_grease_frame": true
+  },
+  "quic": {
+    "parrot": "firefox116",
+    "raw_client_hello": "AQAFwgMDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgKChMCEwMTAQEABZEKCgAAAAAADgAMAAAJbG9jYWxob3N0AAoADgAMCgoR7AAdABcAGAAZABAABQADAmgzAAUABQEAAAAAAA0AFgAUBAMIBAQBBQMIBQgFBQEIBgYBAgEAEgAAADME7wTtCgoAAQAR7ATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtAAIBAQArAAUECgoDBAA5ACcJAQgOAkBADwABBIAEk+AEBIEAAAAFBIAgAAAGBIAgAAAHBIAgAAAAGwADAgABCgoAAQA="
   },
   "fetch": {
     "order": [

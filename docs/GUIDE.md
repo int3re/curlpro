@@ -102,7 +102,7 @@ touch it.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `impersonate` | `chrome-158-windows` | the profile name, the newest Chrome captured whole (`chrome-151-windows` through 0.16.0, `chrome-155-windows` in 0.17 and 0.18, `chrome-156-windows` from 0.19 to 0.22, `chrome-157-windows` from 0.34 to 0.38); `list_profiles()` has all 355 (and loads them first, like every profile function, since 0.15.2), `list_profiles(measured=True)` the 56 captured whole |
+| `impersonate` | `chrome-158-windows` | the profile name, the newest Chrome captured whole (`chrome-151-windows` through 0.16.0, `chrome-155-windows` in 0.17 and 0.18, `chrome-156-windows` from 0.19 to 0.22, `chrome-157-windows` from 0.34 to 0.38); `list_profiles()` has all 366 (and loads them first, like every profile function, since 0.15.2), `list_profiles(measured=True)` the 56 captured whole |
 | `verify` | `True` | `True` — system roots; a PEM path — trust only that root; `False` — no verification |
 | `cert` | `None` | `(certificate, key)` paths for mutual TLS |
 | `trust_env` | `True` | take the proxy from `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`, honouring `NO_PROXY`; an explicit `proxy` always wins |
@@ -117,7 +117,7 @@ touch it.
 | `force_http1` | `False` | offer `http/1.1` alone in ALPN. This changes JA4 (two characters of it), legitimately: a browser without h2 looks like that |
 | `post_quantum` | `True` | `False` drops X25519MLKEM768 and its 1216-byte key share: the hello of a browser with post-quantum key agreement off by policy. JA4 stays, JA3 and the size move, the hello fits one TCP segment. `"mlkem"` (0.40) puts X25519MLKEM768 into a hello that lacks it — Chrome 124–130's Kyber draft renamed, the group added to Chrome 98–123's and Chrome 131 for Android's — for a site that refuses every hello without ML-KEM (ServicePipe does); the hello is then not the one that version sent, and `fingerprint().hello_edits` and the audit's `hello_not_the_browsers` say so |
 | `resume` | `True` | TLS session resumption with tickets, one cache per session, as a browser does. On since the resuming hello was measured (Chrome 153 and Firefox 156): the first hello plus `pre_shared_key` last, no early data, and for Firefox without `session_ticket` — which is what goes out. The first hello of a session is untouched, so every fingerprint stays what it was |
-| `http3` | `False` | go to QUIC at once. The profile needs an `http3` section (18 have one, every current Chromium build, section 12). Through a proxy a `masque://` one, or a `socks5://` one that relays UDP; any other raises rather than going direct, which would publish the address the proxy was hiding |
+| `http3` | `False` | go to QUIC at once. The profile needs an `http3` section (51 have one: every Chromium build from 151, and since 0.40.1 Safari 27 and the iPhone apps on it, section 12). Through a proxy a `masque://` one, or a `socks5://` one that relays UDP; any other raises rather than going direct, which would publish the address the proxy was hiding |
 | `alt_svc` | `True` | move to HTTP/3 after an `Alt-Svc` header, as a browser does — racing the QUIC connection against a TCP one as Chrome races them, so a blocked UDP path costs the request nothing; a failed attempt is not retried for 5 minutes, doubling up to 24 hours. Needs an `http3` section. Behind a proxy it is taken only through a `masque://` one; behind any other — SOCKS5 included, as Chrome and Firefox there stay on TCP — the advertisement is left alone |
 | `resolve` | `None` | `{"example.com:443": "10.0.0.7"}` — curl's `--resolve`; SNI and `Host` keep the name. Not through a proxy |
 | `ip_version` | `None` | `"4"` or `"6"` — one address family |
@@ -806,7 +806,7 @@ partitions, and a Firefox profile sent a captcha's frame no cookies at all.
 
 ## 11. Profiles, devices and mobile
 
-355 profiles ship in the wheel. 56 of them are captured whole — by this
+366 profiles ship in the wheel. 56 of them are captured whole — by this
 project's own runs of `curlpro capture` or by the curl-impersonate signatures
 it imported, each with the hashes to prove it: 24 Chrome (118 to 153, 155 to 158),
 4 Edge, 10 Firefox (133, 135, 144, 155 to 161), Opera 139 and 141, 9 Safari (15.6.1 to 26.0.1, macOS and
@@ -818,8 +818,8 @@ empty one — a frame no browser sends; the values are now wreq-util's for each
 version, and the profile says so. 238 are transcribed from `0x676e67/wreq-util`
 (108 Chrome, 37 Edge, 39 Firefox, 22 Safari, 32 Opera) and 20 from `bogdanfinn/tls-client`
 (Brave 1.88, OkHttp 4.10 on Android 7 to 13, and the TLS of the Zalando, Nike,
-Mesh, Confirmed and MMS apps on Android and iOS), and 27 are derived here
-for the versions current on 2026-09-26, 2026-10-10, 2026-10-29, 2026-11-03, 2026-11-06 and 2026-11-29 that were not on the stand — see the
+Mesh, Confirmed and MMS apps on Android and iOS), and 38 are derived here
+for the versions current on 2026-09-26, 2026-10-10, 2026-10-29, 2026-11-03, 2026-11-06, 2026-11-29 and 2026-12-08 that were not on the stand — see the
 next paragraphs, and prefer `list_profiles(measured=True)` when drawing a
 profile at random. Many share a TLS fingerprint: all of them together form 28
 distinct JA4 values, because a transcribed or derived profile mostly replays a
@@ -861,7 +861,17 @@ hello, frames, header sets, resources and cache behaviour), `chrome-159-windows`
 the stand's updater nor Google's enterprise installer gives it yet; Linux has no
 159), `edge-158-windows` on the same capture, and `opera-141-macos` (Opera 141
 was captured on Windows: Chrome 158's hello, frames, header sets, resources and
-cache to the byte). Their `source` block has kind
+cache to the byte); and since 2026-12-08, with no Mac or iPhone on the stand and
+every User-Agent a real string seen in traffic (useragents.io), `firefox-155-macos`
+to `firefox-161-macos` on the Windows captures of the same versions (NSS and
+Gecko's HTTP/2 do not differ by platform; Firefox writes `Intel Mac OS X 10.15` on
+every Mac), Safari 27 checked against curl-impersonate's Safari 27.0 signatures
+for macOS and iOS (`safari-27-macos` and `safari-27.2-macos`: the captured Safari
+26.0.1 with zstd added to Accept-Encoding; `safari-27-ios`: macOS Safari's hello,
+which iOS 27 sends where iOS 26.0 sent its own, an Upgrade-Insecure-Requests after
+Accept-Encoding, and an iOS 27 pool, `Version/27.0`, `27.0.1`, `27.2`), and
+Chrome, Firefox and Edge on the iPhone — `crios-159-ios`, `fxios-162-ios`,
+`edgios-158-ios` — on `safari-27-ios`. Their `source` block has kind
 `derived` and names the published fact each rests on; like a transcription
 they report `measured: False` and raise `transcribed_profile`, and a live
 capture replaces each the day its browser is on the stand. A mark may also
@@ -966,13 +976,27 @@ version in three parts (`iPhone OS 26_6_0`, where Safari freezes `18_7`),
 version and one of the four 26.10 builds seen (`{full_version}` in the
 template). Android has its 46 phones on the captured 26.8.
 
+**Every browser on the iPhone is WebKit.** Chrome, Firefox, Edge and Yandex on
+iOS run on WebKit and the system's network stack (App Store rule 2.5.6), so
+their hello and frames are Safari's, and the library gives them Safari's
+behaviour — cookies, preflight — whatever their name: a profile for iOS or
+iPadOS takes its family from the Safari it stands on (from 0.40.1;
+`yandex-26.10-ios` had Chromium's cookie policy before). The three apps are
+named for their own User-Agent token. `crios-159-ios` writes the real iOS
+version in three parts and the full build (`iPhone OS 27_2_1 … CriOS/159.0.8154.57`)
+and draws them from the iOS 27 releases, 4 identities — its hello is iOS 27's;
+`edgios-158-ios` the same with `Version/` the iOS major
+(`EdgiOS/158.0.4370.61 Version/27.0`), 8 identities over its two builds; `fxios-162-ios` writes the frozen `18_7` as
+Safari does and `FxiOS/162.0`, and has no pool. What each app adds to WebKit's
+own headers is not known here.
+
 What each family carries, resolved through inheritance:
 
 | Family | Navigation set | Fetch set | HTTP/1.1 set | WebSocket | HTTP/3 |
 |---|---|---|---|---|---|
-| Chrome, Edge, Yandex, Brave | yes | measured | yes | yes | chrome-151-windows, chrome-152-windows, chrome-152-android, yandex-26.8-android |
+| Chrome, Edge, Yandex, Brave | yes | measured | yes | yes | from 151: chrome-151-windows, chrome-152-windows, chrome-152-android, yandex-26.8-android captured, the rest on them |
 | Firefox, Tor | yes | measured | yes | yes | no |
-| Safari, and the iOS apps on it | yes | **derived** | yes | no | no |
+| Safari, and the iOS apps on it | yes | **derived** | yes | no | Safari 27 and the iPhone apps on it (0.40.1; the QUIC hello derived, section 12) |
 | okhttp, and the Android apps on it | yes | none — a library has no fetch | no | no | no |
 
 `curlpro.capabilities(name)` answers all of this for one profile without
@@ -1130,7 +1154,26 @@ HTTP/3 turns on the way a browser does — over TCP first, then QUIC after an
 `Alt-Svc` header — or at once with `http3=True`; `protocol="h3"` forces it for
 one request. The QUIC transport parameters, SETTINGS, the GREASE frame and the
 header order come from the profile's `http3` section, verified against
-`quic.browserleaks.com`. Four profiles have the section (section 11).
+`quic.browserleaks.com`. 51 profiles have the section (section 11): every
+Chromium build from 151, and since 0.40.1 Safari 27 — `safari-27-macos`,
+`safari-27.2-macos`, `safari-27-ios` and the iPhone apps on it.
+
+**Safari 27's HTTP/3 is half measured.** curl-impersonate's Safari 27.0
+signatures (2026-12-07) give its SETTINGS — `1:16383;7:100;GREASE`, no
+`6` — the pseudo-headers `m,s,a,p` and the QUIC transport parameters in the
+order sent: `9:8;14:64;15;1:300000;4:16777216;5:2097152;6:2097152;7:2097152`
+on a Mac, the iPhone without the idle timeout and with Apple's `0xff080808:09`
+last. The QUIC ClientHello is not in them: it is derived from Safari's TCP one
+the way BoringSSL builds a QUIC hello from the same configuration — TLS 1.3
+only, so the TLS 1.2 suites, `extended_master_secret`, `renegotiation_info`,
+`ec_point_formats` and 1.2 itself drop out, the session ID is empty, ALPN is
+`h3`, `quic_transport_parameters` sits after `supported_versions` (JA4
+`q13d0311h3_55b375c5d22e_f2a83c8e78ae` on `quic.browserleaks.com`). The
+Initial packet around it is framed as uquic's `firefox116` parrot frames it —
+one CRYPTO frame, a 3-byte source connection ID, the datagram padded with
+zeros — which is not Apple's measured framing either. Through `Alt-Svc` these
+profiles move to QUIC as Safari does; `alt_svc=False` keeps them on TCP, all
+of whose layers are measured.
 
 WebSocket: `with s.websocket(url, headers=None, subprotocols=None, timeout=30.0,
 max_message_size=0) as ws`. The handshake headers come from the profile's
@@ -1211,7 +1254,7 @@ refuses outright — and refuses on purpose: a silent fall back to TCP would
 publish the address the proxy was there to hide.
 
 Two things to know before pointing it at a provider. The profile needs an
-`http3` section, because the proxy is spoken to with it (18 profiles have one).
+`http3` section, because the proxy is spoken to with it (51 profiles have one).
 And a tunnel for QUIC has to be wider than what travels through it, so the
 sizes are Chrome's own: the connection to the proxy uses 1350-byte packets —
 Chrome's 1250 plus the hundred it adds for a session that carries proxy

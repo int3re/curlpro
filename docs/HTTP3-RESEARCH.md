@@ -242,3 +242,14 @@ structures of `patches/curl.patch` and only for four targets: `chrome145`,
 
 So the stage-3 importer cannot fill those fields, and the H3 profiles have to be
 captured by us or carried over by hand from the four known strings.
+
+**Since 2026-12-07 the signatures carry one.** `chrome154.yaml`, `safari270.yaml`
+and `safari270_ios.yaml` have an `http3` section: SETTINGS, the pseudo-header
+order, the QUIC transport parameters in the order sent, the request's headers —
+not the QUIC ClientHello and not the Initial packet. Safari 27's profiles
+(0.40.1) take the first three from there; the hello is derived from Safari's
+TCP one by BoringSSL's rules for QUIC (scripts/derive-current.py, `quic_hello`)
+and the packet is framed by the `firefox116` parrot. Taking them showed two
+faults of our own: uquic's connection-ID limit (it kept four whatever the
+client advertised; Safari advertises 64) and a `6:10485760` SETTINGS the
+transport sent for any profile that did not list 6.

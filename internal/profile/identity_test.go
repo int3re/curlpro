@@ -219,3 +219,29 @@ func TestDerivedProfileKeepsFamilyAndPoolKind(t *testing.T) {
 		t.Errorf("a delta's own pool without a kind inherited %q", got)
 	}
 }
+
+// On iOS every browser is WebKit: Yandex, Chrome, Firefox and Edge on the
+// iPhone take Safari's family — its cookie policy, its preflight — from the
+// chain, whatever their name says.
+func TestEveryBrowserOnTheIPhoneIsWebKit(t *testing.T) {
+	reg := NewRegistry()
+	if err := reg.LoadFS(os.DirFS(filepath.Join("..", "..", "profiles")), "."); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"yandex-26.10-ios", "crios-159-ios", "fxios-162-ios", "edgios-158-ios", "safari-27-ios"} {
+		p, err := reg.Resolve(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Family() != "safari" {
+			t.Errorf("%s: family %q, WebKit's is safari", name, p.Family())
+		}
+		if c := p.Capabilities().Cookies; c == nil || c.LaxByDefault {
+			t.Errorf("%s: cookies %+v, Safari's are not lax by default", name, c)
+		}
+	}
+	// A desktop Yandex stays Chromium.
+	if p, _ := reg.Resolve("yandex-26.10-windows"); p == nil || p.Family() != "yandex" {
+		t.Errorf("yandex-26.10-windows lost its family")
+	}
+}

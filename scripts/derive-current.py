@@ -81,6 +81,25 @@ Added on 2026-11-29:
   Windows and sent Chrome 158's hello, frames, header sets, resources and
   cache to the byte; its macOS twin stands on chrome-158-macos.
 
+Added on 2026-12-08 (no Mac or iPhone on the stand; the User-Agent strings
+are real ones seen in traffic, useragents.io):
+
+- Firefox 155 to 161 for macOS on the Windows captures of the same version:
+  NSS and Gecko's HTTP/2 do not differ by platform, the User-Agent does
+  (``Intel Mac OS X 10.15``, frozen by Firefox whatever the Mac).
+- Safari 27, checked against curl-impersonate's safari270 and safari270_ios
+  signatures (2026-12-07): macOS 27 is the captured safari-26.0.1-macos with
+  zstd in Accept-Encoding (safari-27-macos, and safari-27.2-macos with a real
+  27.2 string); iOS 27 sends macOS Safari's hello, not iOS 26's, and an
+  Upgrade-Insecure-Requests after Accept-Encoding — safari-27-ios carries
+  that hello and that header, and an iOS 27 pool (gen-identities.py),
+  Version/27.0, 27.0.1 and 27.2 seen.
+- Chrome, Firefox and Edge on the iPhone — crios-159-ios, fxios-162-ios,
+  edgios-158-ios — on safari-27-ios: on iOS every browser is WebKit on the
+  system's network stack, so the hello and the frames are Safari's; the
+  names are the User-Agent tokens, so the library takes WebKit's behaviour
+  from the chain rather than Blink's or Gecko's.
+
 Run: ``python scripts/derive-current.py`` then ``python scripts/gen-identities.py``
 and ``python scripts/gen-safari-fetch.py``.
 """
@@ -103,6 +122,7 @@ DATE_1029 = "2026-10-29"
 DATE_1103 = "2026-11-03"
 DATE_1106 = "2026-11-06"
 DATE_1129 = "2026-11-29"
+DATE_1208 = "2026-12-08"
 PLATFORM = {"windows": '"Windows"', "macos": '"macOS"', "linux": '"Linux"', "android": '"Android"'}
 
 WIN = "Windows NT 10.0; Win64; x64"
@@ -187,6 +207,51 @@ YANDEX_IOS_NOTE = (
     "26.10 builds seen (26.10.0.1738, 26.10.1.984, 26.10.3.674, 26.10.4.504); about four in ten of the "
     "strings seen also carry CriOS/152.0.7977.<build> before YaBrowser, which the pool leaves out. Yandex "
     "on iOS 18 sends iOS 18's hello and is not this profile. Replace with a capture from an iPhone.")
+
+FIREFOX_MACOS_NOTE = (
+    "Derived, not captured: Firefox {v} was captured on Windows (firefox-{v}-windows), and NSS and Gecko's "
+    "HTTP/2 are built the same on every desktop, so this macOS twin carries that capture's hello, frames, "
+    "header sets and resources under the macOS User-Agent — Intel Mac OS X 10.15, which Firefox writes on "
+    "every Mac, Apple silicon included (strings seen in traffic, useragents.io, 2026-12-08). Replace with "
+    "a capture from a Mac.")
+SAFARI27_MACOS_NOTE = (
+    "Derived, not captured here: Safari {v} {date}. curl-impersonate's safari270 signature (macOS 27.0, "
+    "2026-12-07, its partial format) matches the captured safari-26.0.1-macos field for field — the "
+    "ClientHello's suites, extensions, groups and algorithms, the HTTP/2 SETTINGS, window and pseudo-header "
+    "order, the header order — but for Accept-Encoding, which gained zstd; this profile stands on that "
+    "capture with zstd added. The User-Agent is a real Safari {v} string seen in traffic (useragents.io, "
+    "2026-12-08). Replace with a capture from a Mac.")
+SAFARI27_H3_NOTE = (
+    " HTTP/3: SETTINGS 1:16383 and 7:100 with a GREASE setting, the pseudo-headers m,s,a,p and the QUIC "
+    "transport parameters in the order sent ({tps}) are curl-impersonate's {sig} signature's (the GREASE "
+    "frame this library sends with a GREASE setting is not in the signature); the QUIC "
+    "ClientHello is the one BoringSSL builds from this hello's configuration, as QUIC needs TLS 1.3 — the "
+    "TLS 1.2 suites, extended_master_secret, renegotiation_info, ec_point_formats and 1.2 itself drop out, "
+    "the session ID is empty, ALPN offers h3, quic_transport_parameters sits after supported_versions — "
+    "not a capture; the Initial packet around it is framed in one CRYPTO frame (the firefox116 parrot), "
+    "not measured either.")
+# Safari 27's HTTP/3 (curl-impersonate's signatures, 2026-12-07). 15 is
+# initial_source_connection_id, which the QUIC stack fills; 0xff080808,
+# which only the iPhone sends, goes out with the byte it carries.
+SAFARI27_H3 = {
+    "settings": [{"id": 1, "value": 16383}, {"id": 7, "value": 100}],
+    "settings_order": [1, 7],
+    "pseudo_order": [":method", ":scheme", ":authority", ":path"],
+    "send_grease_frame": True,
+}
+SAFARI27_TPS = {
+    "macos": [(9, 8), (14, 64), (15, b""), (1, 300000), (4, 16777216), (5, 2097152), (6, 2097152),
+              (7, 2097152)],
+    "ios": [(9, 8), (14, 64), (15, b""), (4, 16777216), (5, 2097152), (6, 2097152), (7, 2097152),
+            (0xFF080808, b"\x09")],
+}
+SAFARI27_SIG = {"macos": "safari270", "ios": "safari270_ios"}
+IOS_APP_NOTE = (
+    "Derived, not captured: {app}. On iOS every browser is WebKit on the system's network stack (App Store "
+    "rule 2.5.6), so the ClientHello, HTTP/2 frames and header sets are Safari's on iOS 27 (safari-27-ios: "
+    "macOS Safari's hello, as curl-impersonate's iOS 27 signature shows); the "
+    "User-Agent is a real string seen in traffic (useragents.io, 2026-12-08): {ua}. What the app adds to "
+    "WebKit's headers, if anything, is not known here: replace with a capture from an iPhone.")
 
 PLAN = [
     # (name, based_on, user agent, sec-ch-ua or None, source from, note)
@@ -276,18 +341,22 @@ PLAN = [
      "macOS with Opera's User-Agent and brands.", DATE_1129),
     ("safari-27-ios", "safari-26-ios",
      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
-     "Version/27.0 Mobile/15E148 Safari/604.1", None, "https://github.com/openwrt/uhttpd/issues/42",
-     "Derived, not captured: Safari 27 shipped with iOS 27.0 on 2026-09-14. The User-Agent is a real "
-     "iOS 27.0 Safari string (OS token frozen at 18_7, Version/27.0); the ClientHello, HTTP/2 frames "
-     "and header sets are the captured safari-26-ios's. Whether Safari 27 changed its TLS or HTTP/2 "
-     "is not known here: replace with a capture from an iPhone on iOS 27."),
-    ("safari-27-macos", "safari-26.0-macos",
+     "Version/27.0 Mobile/15E148 Safari/604.1", None, "https://github.com/lexiforest/curl-impersonate/blob/71b5a036cb/tests/signatures/safari270_ios.yaml",
+     "Derived, not captured here: Safari 27 shipped with iOS 27.0 on 2026-09-14. curl-impersonate's "
+     "safari270_ios signature (2026-12-07, its partial format: no GREASE positions, no key shares) shows "
+     "iOS 27 sending macOS Safari's hello — the TLS 1.3 suites 1302, 1303, 1301, X25519MLKEM768 first, no "
+     "session_ticket and no padding — where iOS 26.0 sent its own; that hello is taken from the captured "
+     "safari-26.0.1-macos, which matches the signature field for field, as do its HTTP/2 SETTINGS, window "
+     "and pseudo-header order. The header set is safari-26-ios's with Upgrade-Insecure-Requests: 1 after "
+     "Accept-Encoding on a navigation, as the signature has it (one sample). The User-Agent is a real "
+     "iOS 27.0 Safari string (OS frozen at 18_7). Replace with a capture from an iPhone on iOS 27.",
+     DATE_1208, {"tls_from": "safari-26.0.1-macos",
+                  "insert_after": [("accept-encoding", "upgrade-insecure-requests", "1")], "h3": "ios"}),
+    ("safari-27-macos", "safari-26.0.1-macos",
      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) "
-     "Version/27.0 Safari/605.1.15", None, "https://support.apple.com/en-us/100100",
-     "Derived, not captured: Safari 27 shipped for macOS 27, 26 and 15 on 2026-09-14. The User-Agent "
-     "takes the form every Safari since 14 sends on a Mac (the OS frozen at Intel Mac OS X 10_15_7) "
-     "with Version/27.0 — assumed, not seen; the ClientHello, HTTP/2 frames and header sets are the "
-     "captured safari-26.0-macos's."),
+     "Version/27.0 Safari/605.1.15", None, "https://github.com/lexiforest/curl-impersonate/blob/71b5a036cb/tests/signatures/safari270.yaml",
+     SAFARI27_MACOS_NOTE.format(v="27.0", date="shipped for macOS 27, 26 and 15 on 2026-09-14"),
+     DATE_1208, {"set": {"accept-encoding": "gzip, deflate, br, zstd"}, "h3": "macos"}),
     ("yandex-26.10-macos", "yandex-26.10-windows",
      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
      "Chrome/152.0.0.0 YaBrowser/26.10.0.0 Safari/537.36", None,
@@ -300,6 +369,52 @@ PLAN = [
      "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
      "Version/26.0 YaBrowser/26.10.3.674.10 SA/3 Mobile/15E148 Safari/604.1", None,
      "https://useragents.io/explore/browsers/types/browser/maker/yandex-llc-0b6", YANDEX_IOS_NOTE, DATE_1103),
+    ("firefox-155-macos", "firefox-155-windows",
+     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:155.0) Gecko/20100101 Firefox/155.0", None,
+     "https://useragents.io/explore/browsers/types/browser/maker/mozilla-foundation-757", FIREFOX_MACOS_NOTE.format(v=155), DATE_1208),
+    ("firefox-156-macos", "firefox-156-windows",
+     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:156.0) Gecko/20100101 Firefox/156.0", None,
+     "https://useragents.io/explore/browsers/types/browser/maker/mozilla-foundation-757", FIREFOX_MACOS_NOTE.format(v=156), DATE_1208),
+    ("firefox-157-macos", "firefox-157-windows",
+     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:157.0) Gecko/20100101 Firefox/157.0", None,
+     "https://useragents.io/explore/browsers/types/browser/maker/mozilla-foundation-757", FIREFOX_MACOS_NOTE.format(v=157), DATE_1208),
+    ("firefox-158-macos", "firefox-158-windows",
+     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:158.0) Gecko/20100101 Firefox/158.0", None,
+     "https://useragents.io/explore/browsers/types/browser/maker/mozilla-foundation-757", FIREFOX_MACOS_NOTE.format(v=158), DATE_1208),
+    ("firefox-159-macos", "firefox-159-windows",
+     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:159.0) Gecko/20100101 Firefox/159.0", None,
+     "https://useragents.io/explore/browsers/types/browser/maker/mozilla-foundation-757", FIREFOX_MACOS_NOTE.format(v=159), DATE_1208),
+    ("firefox-160-macos", "firefox-160-windows",
+     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:160.0) Gecko/20100101 Firefox/160.0", None,
+     "https://useragents.io/explore/browsers/types/browser/maker/mozilla-foundation-757", FIREFOX_MACOS_NOTE.format(v=160), DATE_1208),
+    ("firefox-161-macos", "firefox-161-windows",
+     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0", None,
+     "https://useragents.io/explore/browsers/types/browser/maker/mozilla-foundation-757", FIREFOX_MACOS_NOTE.format(v=161), DATE_1208),
+    ("safari-27.2-macos", "safari-26.0.1-macos",
+     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+     "Version/27.2 Safari/605.1.15", None, "https://github.com/lexiforest/curl-impersonate/blob/71b5a036cb/tests/signatures/safari270.yaml",
+     SAFARI27_MACOS_NOTE.format(v="27.2", date="shipped on 2026-10-26, for macOS Golden Gate 27.2 and as an "
+                                           "update for Tahoe and Sequoia (support.apple.com/en-us/100100)"),
+     DATE_1208, {"set": {"accept-encoding": "gzip, deflate, br, zstd"}, "h3": "macos"}),
+    ("crios-159-ios", "safari-27-ios",
+     "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+     "CriOS/159.0.8154.57 Mobile/15E148 Safari/604.1", None, "https://useragents.io/explore/browsers/types/browser/maker/google-inc-f3d",
+     IOS_APP_NOTE.format(app="Chrome 159 for iOS (159.0.8154.57, chromiumdash, 2026-12-02)",
+                         ua="the real iOS version in three parts and the full CriOS build — not frozen "
+                            "as Safari's is")
+     + " Its pool draws the iOS 27 versions (gen-identities.py).", DATE_1208),
+    ("fxios-162-ios", "safari-27-ios",
+     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+     "FxiOS/162.0 Mobile/15E148 Safari/604.1", None, "https://useragents.io/explore/browsers/types/browser/maker/mozilla-foundation-757",
+     IOS_APP_NOTE.format(app="Firefox 162 for iOS (firefox-v162.0, 2026-12-04, github.com/mozilla-mobile/firefox-ios)",
+                         ua="the OS frozen at 18_7 as Safari 26 and 27 write it, and FxiOS/162.0")
+     + " Nothing in the string varies by iPhone, so it has no pool.", DATE_1208),
+    ("edgios-158-ios", "safari-27-ios",
+     "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+     "EdgiOS/158.0.4370.61 Version/27.0 Mobile/15E148 Safari/604.1", None, "https://useragents.io/explore/browsers/types/browser/maker/apple-inc-b93",
+     IOS_APP_NOTE.format(app="Edge 158 for iOS",
+                         ua="the real iOS version, the full EdgiOS build and Version/ the iOS major with .0")
+     + " Its pool draws the iOS 27 versions under both builds seen (gen-identities.py).", DATE_1208),
 ]
 
 
@@ -315,6 +430,103 @@ def resolved_order(name: str) -> list[dict]:
             return [dict(h) for h in order]
         name = d.get("based_on")
     raise SystemExit(f"no header order in the chain of {name}")
+
+
+def resolved_tls(name: str) -> dict:
+    """The nearest tls section in a profile's chain that carries a hello."""
+    while name:
+        d = load(name)
+        t = d.get("tls") or {}
+        if t.get("raw_client_hello") or t.get("extensions"):
+            return t
+        name = d.get("based_on")
+    raise SystemExit(f"no hello in the chain of {name}")
+
+
+def quic_varint(v: int) -> bytes:
+    """A QUIC variable-length integer (RFC 9000, 16)."""
+    for n, top in ((1, 0x00), (2, 0x40), (4, 0x80), (8, 0xC0)):
+        if v < 1 << (8 * n - 2):
+            return (v | top << (8 * n - 8)).to_bytes(n, "big")
+    raise ValueError(v)
+
+
+def quic_hello(tls: dict, tps: list) -> str:
+    """The QUIC ClientHello BoringSSL builds from a TCP hello's configuration.
+
+    ``tls`` is a hello in the schema's declarative form (the corpus's
+    Safari). QUIC needs TLS 1.3, so BoringSSL raises the minimum version
+    (ssl_versions.cc) and leaves out what it offers only below 1.3: the
+    TLS 1.2 suites (handshake_client.cc), extended_master_secret,
+    renegotiation_info, ec_point_formats and session_ticket (extensions.cc),
+    and 1.2 in supported_versions; there is no middlebox compatibility mode,
+    so the session ID is empty. ALPN offers h3, and quic_transport_parameters
+    (57) goes where BoringSSL's extension table has it: after
+    supported_versions, before compress_certificate. The rest — GREASE, the
+    groups, the key shares, the algorithms — is the TCP hello's, in its order.
+    Key shares, the random and GREASE values are placeholders that uTLS draws
+    per connection. Returned as cmd/quiccapture writes a capture: the
+    handshake message.
+    """
+    import base64
+    import struct
+
+    def grease(v: int) -> bool:
+        return v & 0x0F0F == 0x0A0A
+
+    def u16s(vs: list[int]) -> bytes:
+        return b"".join(struct.pack(">H", v) for v in vs)
+
+    def ext(t: int, data: bytes) -> bytes:
+        return struct.pack(">HH", t, len(data)) + data
+
+    share = {29: 32, 23: 65, 24: 97, 25: 133, 4588: 1216}
+    tp = b"".join(quic_varint(i) + quic_varint(len(v)) + v if isinstance(v, bytes)
+                  else quic_varint(i) + quic_varint(len(quic_varint(v))) + quic_varint(v) for i, v in tps)
+    if tls.get("raw_client_hello") or not tls.get("extensions"):
+        raise SystemExit("quic_hello reads the declarative form")
+    exts, greases = b"", 0
+    for e in tls["extensions"]:
+        t = e["type"]
+        if t == "GREASE":
+            # BoringSSL's two: the first empty, the last one byte.
+            exts += ext(0x0A0A, b"" if greases == 0 else b"\x00")
+            greases += 1
+        elif t == "server_name":
+            host = b"localhost"
+            exts += ext(0, struct.pack(">HBH", len(host) + 3, 0, len(host)) + host)
+        elif t in ("extended_master_secret", "renegotiation_info", "ec_point_formats", "session_ticket",
+                   "padding"):
+            continue
+        elif t == "supported_groups":
+            exts += ext(10, struct.pack(">H", 2 * len(e["groups"])) + u16s(e["groups"]))
+        elif t == "application_layer_protocol_negotiation":
+            exts += ext(16, struct.pack(">H", 3) + b"\x02h3")
+        elif t == "status_request":
+            exts += ext(5, b"\x01\x00\x00\x00\x00")
+        elif t == "signature_algorithms":
+            exts += ext(13, struct.pack(">H", 2 * len(e["algorithms"])) + u16s(e["algorithms"]))
+        elif t == "signed_certificate_timestamp":
+            exts += ext(18, b"")
+        elif t == "key_share":
+            ks = b"".join(struct.pack(">HH", g, 1 if grease(g) else share[g]) + bytes(1 if grease(g) else share[g])
+                          for g in e["groups"])
+            exts += ext(51, struct.pack(">H", len(ks)) + ks)
+        elif t == "psk_key_exchange_modes":
+            modes = base64.b64decode(e["modes"])
+            exts += ext(45, bytes([len(modes)]) + modes)
+        elif t == "supported_versions":
+            vs = [v for v in e["versions"] if grease(v) or v >= 0x0304]
+            exts += ext(43, bytes([2 * len(vs)]) + u16s(vs))
+            exts += ext(57, tp)
+        elif t == "compress_certificate":
+            exts += ext(27, bytes([2 * len(e["algorithms"])]) + u16s(e["algorithms"]))
+        else:
+            raise SystemExit(f"quic_hello: no encoding for {t}")
+    suites = [s for s in tls["cipher_suites"] if grease(s) or s >> 8 == 0x13]
+    out = (b"\x03\x03" + bytes(32) + b"\x00" + struct.pack(">H", 2 * len(suites)) + u16s(suites)
+           + b"\x01\x00" + struct.pack(">H", len(exts)) + exts)
+    return base64.b64encode(b"\x01" + len(out).to_bytes(3, "big") + out).decode()
 
 
 def resolved_trust_anchors(name: str) -> list[str] | None:
@@ -356,8 +568,17 @@ TAI_SORTED_NOTE = (" The trust_anchors list goes out sorted bytewise, as Chromiu
 def main() -> int:
     check = "--check" in sys.argv
     drift = False
-    for name, base, ua, brands, src, note, *date in PLAN:
+    for name, base, ua, brands, src, note, *rest in PLAN:
+        date = rest[:1]
+        extra = rest[1] if len(rest) > 1 else {}
         order = resolved_order(base)
+        for k, v in (extra.get("set") or {}).items():
+            for h in order:
+                if h["key"].lower() == k:
+                    h["value"] = v
+        for after, k, v in extra.get("insert_after") or []:
+            at = next(i for i, h in enumerate(order) if h["key"].lower() == after)
+            order.insert(at + 1, {"key": k, "value": v})
         platform = PLATFORM.get(name.rsplit("-", 1)[-1]) if name.startswith(("chrome-", "yandex-")) else None
         for h in order:
             k = h["key"].lower()
@@ -382,6 +603,11 @@ def main() -> int:
             # (the owner's decision; a stock Chrome sends the reduced one).
             want["headers"] = {"user_agent": ua, "user_agent_template": android_ua(
                 chrome_major(name), "Android {android}; {model}"), "order": order}
+        if extra.get("tls_from"):
+            # The hello of another capture, whole: a delta's own hello takes
+            # nothing of its parent's (profile.go, merge).
+            want["tls"] = resolved_tls(extra["tls_from"])
+            want = {k: want[k] for k in ("name", "based_on", "source", "tls", "headers")}
         major, base_major = chrome_major(name), chrome_major(base)
         if major and base_major and major >= 154 > base_major:
             ids = resolved_trust_anchors(base)
@@ -389,6 +615,15 @@ def main() -> int:
                 want["tls"] = {"trust_anchors": sorted(ids, key=relative_oid)}
                 want["source"]["note"] += TAI_SORTED_NOTE
                 want = {k: want[k] for k in ("name", "based_on", "source", "tls", "headers")}
+        if extra.get("h3"):
+            hello = resolved_tls(extra.get("tls_from") or base)
+            tps = SAFARI27_TPS[extra["h3"]]
+            want["http3"] = SAFARI27_H3
+            want["quic"] = {"parrot": "firefox116", "raw_client_hello": quic_hello(hello, tps)}
+            want["source"]["note"] += SAFARI27_H3_NOTE.format(
+                sig=SAFARI27_SIG[extra["h3"]],
+                tps=", ".join((f"{i:#x}" if i > 0xFFFF else str(i)) + ":"
+                              + ((v.hex() or "auto") if isinstance(v, bytes) else str(v)) for i, v in tps))
         path = PROFILES / f"{name}.json"
         if path.exists():
             have = load(name)

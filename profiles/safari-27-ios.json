@@ -3,10 +3,123 @@
   "based_on": "safari-26-ios",
   "source": {
     "kind": "derived",
-    "from": "https://github.com/openwrt/uhttpd/issues/42",
-    "date": "2026-09-26",
+    "from": "https://github.com/lexiforest/curl-impersonate/blob/71b5a036cb/tests/signatures/safari270_ios.yaml",
+    "date": "2026-12-08",
     "path": "scripts/derive-current.py",
-    "note": "Derived, not captured: Safari 27 shipped with iOS 27.0 on 2026-09-14. The User-Agent is a real iOS 27.0 Safari string (OS token frozen at 18_7, Version/27.0); the ClientHello, HTTP/2 frames and header sets are the captured safari-26-ios's. Whether Safari 27 changed its TLS or HTTP/2 is not known here: replace with a capture from an iPhone on iOS 27."
+    "note": "Derived, not captured here: Safari 27 shipped with iOS 27.0 on 2026-09-14. curl-impersonate's safari270_ios signature (2026-12-07, its partial format: no GREASE positions, no key shares) shows iOS 27 sending macOS Safari's hello — the TLS 1.3 suites 1302, 1303, 1301, X25519MLKEM768 first, no session_ticket and no padding — where iOS 26.0 sent its own; that hello is taken from the captured safari-26.0.1-macos, which matches the signature field for field, as do its HTTP/2 SETTINGS, window and pseudo-header order. The header set is safari-26-ios's with Upgrade-Insecure-Requests: 1 after Accept-Encoding on a navigation, as the signature has it (one sample). The User-Agent is a real iOS 27.0 Safari string (OS frozen at 18_7). Replace with a capture from an iPhone on iOS 27. HTTP/3: SETTINGS 1:16383 and 7:100 with a GREASE setting, the pseudo-headers m,s,a,p and the QUIC transport parameters in the order sent (9:8, 14:64, 15:auto, 4:16777216, 5:2097152, 6:2097152, 7:2097152, 0xff080808:09) are curl-impersonate's safari270_ios signature's (the GREASE frame this library sends with a GREASE setting is not in the signature); the QUIC ClientHello is the one BoringSSL builds from this hello's configuration, as QUIC needs TLS 1.3 — the TLS 1.2 suites, extended_master_secret, renegotiation_info, ec_point_formats and 1.2 itself drop out, the session ID is empty, ALPN offers h3, quic_transport_parameters sits after supported_versions — not a capture; the Initial packet around it is framed in one CRYPTO frame (the firefox116 parrot), not measured either."
+  },
+  "tls": {
+    "cipher_suites": [
+      2570,
+      4866,
+      4867,
+      4865,
+      49196,
+      49195,
+      52393,
+      49200,
+      49199,
+      52392,
+      49162,
+      49161,
+      49172,
+      49171,
+      157,
+      156,
+      53,
+      47,
+      49160,
+      49170,
+      10
+    ],
+    "compression_methods": "AA==",
+    "extensions": [
+      {
+        "type": "GREASE"
+      },
+      {
+        "type": "server_name"
+      },
+      {
+        "type": "extended_master_secret"
+      },
+      {
+        "type": "renegotiation_info"
+      },
+      {
+        "type": "supported_groups",
+        "groups": [
+          2570,
+          4588,
+          29,
+          23,
+          24,
+          25
+        ]
+      },
+      {
+        "type": "ec_point_formats",
+        "formats": "AA=="
+      },
+      {
+        "type": "application_layer_protocol_negotiation",
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ]
+      },
+      {
+        "type": "status_request"
+      },
+      {
+        "type": "signature_algorithms",
+        "algorithms": [
+          1027,
+          2052,
+          1025,
+          1283,
+          2053,
+          2053,
+          1281,
+          2054,
+          1537,
+          513
+        ]
+      },
+      {
+        "type": "signed_certificate_timestamp"
+      },
+      {
+        "type": "key_share",
+        "groups": [
+          2570,
+          4588,
+          29
+        ]
+      },
+      {
+        "type": "psk_key_exchange_modes",
+        "modes": "AQ=="
+      },
+      {
+        "type": "supported_versions",
+        "versions": [
+          2570,
+          772,
+          771
+        ]
+      },
+      {
+        "type": "compress_certificate",
+        "algorithms": [
+          1
+        ]
+      },
+      {
+        "type": "GREASE"
+      }
+    ],
+    "permute_extensions": false
   },
   "headers": {
     "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1",
@@ -46,10 +159,58 @@
       {
         "key": "accept-encoding",
         "value": "gzip, deflate, br, zstd"
+      },
+      {
+        "key": "upgrade-insecure-requests",
+        "value": "1"
       }
-    ]
+    ],
+    "user_agent_template": "Mozilla/5.0 (iPhone; CPU iPhone OS {os_version} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/{version} Mobile/15E148 Safari/604.1"
   },
-  "devices": [],
+  "http3": {
+    "settings": [
+      {
+        "id": 1,
+        "value": 16383
+      },
+      {
+        "id": 7,
+        "value": 100
+      }
+    ],
+    "settings_order": [
+      1,
+      7
+    ],
+    "pseudo_order": [
+      ":method",
+      ":scheme",
+      ":authority",
+      ":path"
+    ],
+    "send_grease_frame": true
+  },
+  "quic": {
+    "parrot": "firefox116",
+    "raw_client_hello": "AQAFxgMDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgKChMCEwMTAQEABZUKCgAAAAAADgAMAAAJbG9jYWxob3N0AAoADgAMCgoR7AAdABcAGAAZABAABQADAmgzAAUABQEAAAAAAA0AFgAUBAMIBAQBBQMIBQgFBQEIBgYBAgEAEgAAADME7wTtCgoAAQAR7ATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtAAIBAQArAAUECgoDBAA5ACsJAQgOAkBADwAEBIEAAAAFBIAgAAAGBIAgAAAHBIAgAADAAAAA/wgICAEJABsAAwIAAQoKAAEA"
+  },
+  "devices": [
+    {
+      "name": "iPhone, iOS 27.0",
+      "os_version": "18_7",
+      "version": "27.0"
+    },
+    {
+      "name": "iPhone, iOS 27.0.1",
+      "os_version": "18_7",
+      "version": "27.0.1"
+    },
+    {
+      "name": "iPhone, iOS 27.2",
+      "os_version": "18_7",
+      "version": "27.2"
+    }
+  ],
   "fetch": {
     "order": [
       {
@@ -127,5 +288,6 @@
     ],
     "custom_anchor": "accept-encoding",
     "derived": true
-  }
+  },
+  "device_kind": "iphone"
 }
