@@ -316,8 +316,9 @@ func TestConnectionsReplayFirefoxOnTheOriginsPage(t *testing.T) {
 // full handshake while credentialed tickets for the host lie ready, and its
 // first credentialed request to the other site under the page is one too,
 // after a dozen anonymous ones there and a top-level visit. The browser's
-// retries — a hello without compress_certificate — are left out: a retry
-// has spent its ticket on the try before.
+// retries — a hello without compress_certificate — are left out: they come
+// of the stand's closing racing the browser's next request, which a session
+// that waits for each answer never meets (retryhello_test.go has them).
 func TestTicketsReplayFirefoxOnTheOriginsPage(t *testing.T) {
 	rows := loadOrigins(t, "firefox-161-origins-close.json")
 	st, caPath, seen := originsStand(t, []string{"http/1.1"})

@@ -1859,6 +1859,11 @@ func (s *Session) send(r *Request, deadline time.Time) (*http.Response, context.
 			if cancel != nil {
 				cancel()
 			}
+			// Firefox forgets the peer's tickets first: its retry is a full
+			// handshake, and the next connection resumes from the retry's.
+			if s.connPolicy.RetryForgetsTickets && s.tlsSessions != nil {
+				s.ticketsFor(c.spec).Put(u.Hostname(), nil)
+			}
 			again := *r
 			again.freshConn = true
 			return s.send(&again, deadline)

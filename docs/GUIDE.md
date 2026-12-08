@@ -1633,7 +1633,10 @@ Facts that are easy to doubt and are true:
   the first hello has 17; measured with `hcapture -close` on Firefox 159.0.1,
   2026-12-08). The profiles do the same from 0.41
   (`tls.retry_omits_cert_compression`) on the resend after a reused
-  connection died.
+  connection died. Firefox also forgets the server's TLS tickets before the
+  retry — `nsHttpTransaction::Restart` evicts every token of the peer, seen
+  in its own log — so the retry is a full handshake, and the Firefox profiles
+  forget them too; the next connection resumes from the retry's ticket.
 - A request without credentials resumed a TLS session a browser keeps apart.
   The session held one ticket cache; Chromium keys its own by the top-level
   site and the privacy mode, Firefox by the partition key and `anon:` — so

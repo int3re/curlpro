@@ -26,8 +26,20 @@ import (
 
 // dyingStand is an HTTP/1.1 TLS server whose first connection answers one
 // request, takes the next and closes without a word; every later connection
-// answers. It records each connection's hello.
-func dyingStand(t *testing.T) (string, func() [][]uint16) {
+// answers. It records each connection's hello, and whether the connection
+// resumed a session when tickets is set (it issues none otherwise).
+func dyingStand(t *testing.T, tickets ...bool) (string, func() [][]uint16) {
+	url, samples := dyingStandResumed(t, len(tickets) > 0 && tickets[0])
+	return url, func() [][]uint16 {
+		var out [][]uint16
+		for _, s := range samples() {
+			out = append(out, s.exts)
+		}
+		return out
+	}
+}
+
+func dyingStandResumed(t *testing.T, tickets bool) (string, func() []helloSample) {
 	t.Helper()
 	cert, err := tls.LoadX509KeyPair("../../capture/certs/tls.crt", "../../capture/certs/tls.key")
 	if err != nil {
@@ -39,10 +51,11 @@ func dyingStand(t *testing.T) (string, func() [][]uint16) {
 	}
 	t.Cleanup(func() { ln.Close() })
 	var mu sync.Mutex
-	var hellos [][]uint16
-	// No tickets: the retry's hello is compared with the first one, not with
-	// a resuming one.
-	cfg := &tls.Config{Certificates: []tls.Certificate{cert}, NextProtos: []string{"http/1.1"}, SessionTicketsDisabled: true}
+	var hellos []helloSample
+	// Without tickets the retry's hello is compared with the first one, not
+	// with a resuming one.
+	cfg := &tls.Config{Certificates: []tls.Certificate{cert}, NextProtos: []string{"http/1.1"},
+		SessionTicketsDisabled: !tickets}
 	const ok = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"
 	readRequest := func(br *bufio.Reader) bool {
 		for {
@@ -73,7 +86,7 @@ func dyingStand(t *testing.T) (string, func() [][]uint16) {
 				hello := append([]byte(nil), rec.hello...)
 				rec.mu.Unlock()
 				mu.Lock()
-				hellos = append(hellos, extensionIDs(hello))
+				hellos = append(hellos, helloSample{exts: extensionIDs(hello), resumed: tc.ConnectionState().DidResume})
 				mu.Unlock()
 				br := bufio.NewReader(tc)
 				for readRequest(br) {
@@ -90,7 +103,50 @@ func dyingStand(t *testing.T) (string, func() [][]uint16) {
 		}
 	}()
 	url := fmt.Sprintf("https://localhost:%d/", ln.Addr().(*net.TCPAddr).Port)
-	return url, func() [][]uint16 { mu.Lock(); defer mu.Unlock(); return append([][]uint16(nil), hellos...) }
+	return url, func() []helloSample { mu.Lock(); defer mu.Unlock(); return append([]helloSample(nil), hellos...) }
+}
+
+// Firefox evicts the peer's tickets before the retry (nsHttpTransaction::
+// Restart, seen in its own log): the retry's handshake is a full one, the
+// connection after it resumes with the retry's ticket. Chrome's rule is not
+// measured; its session keeps the ticket, as before.
+func TestTheRetryIsAFullHandshake(t *testing.T) {
+	const compressCertificate, preSharedKey = 27, 41
+	for _, tc := range []struct {
+		profile     string
+		retryResume bool
+	}{{"firefox-159-windows", false}, {"chrome-158-windows", true}} {
+		t.Run(tc.profile, func(t *testing.T) {
+			url, samples := dyingStandResumed(t, true)
+			s, err := New(auditProfile(t, tc.profile), Options{DefaultHeaders: true, ForceHTTP1: true,
+				InsecureSkipVerify: true, Resume: true, Timeout: 10 * time.Second})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer s.Close()
+			for _, r := range []Request{{}, {}, {NewConnection: true}} {
+				r.Method, r.URL = "GET", url
+				if _, err := s.Do(&r); err != nil {
+					t.Fatal(err)
+				}
+			}
+			seen := samples()
+			if len(seen) != 3 {
+				t.Fatalf("%d connections, want the first, the retry's and a new one", len(seen))
+			}
+			first, retry, next := seen[0], seen[1], seen[2]
+			if first.resumed || has(first.exts, preSharedKey) {
+				t.Fatalf("the first connection resumed: %+v", first)
+			}
+			if retry.resumed != tc.retryResume || has(retry.exts, preSharedKey) != tc.retryResume {
+				t.Errorf("the retry resumed %v (pre_shared_key %v), want %v", retry.resumed,
+					has(retry.exts, preSharedKey), tc.retryResume)
+			}
+			if !next.resumed || !has(next.exts, preSharedKey) || !has(next.exts, compressCertificate) {
+				t.Errorf("the connection after the retry: %+v, want a resuming hello with compress_certificate", next)
+			}
+		})
+	}
 }
 
 func TestTheRetrysHelloIsTheBrowsers(t *testing.T) {

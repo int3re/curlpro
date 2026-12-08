@@ -44,7 +44,10 @@ place it: it is the hello of a retry. A request Firefox sends again, after
 the connection it went out on died, is on a socket flagged IS_RETRY, for
 which no certificate compression is set — reproduced on the stand
 (`hcapture -close`), and by the profiles (`tls.retry_omits_cert_compression`)
-on the resend after a reused connection died. And a third: Firefox's first
+on the resend after a reused connection died. Firefox also evicts the peer's
+TLS tickets before the retry (`nsHttpTransaction::Restart`, seen in its own
+log), so the retry is a full handshake and the next connection resumes from
+the retry's ticket; the Firefox profiles do the same. And a third: Firefox's first
 fetch with credentials "omit" did a full handshake with tickets for the host
 in hand. Both browsers keep TLS sessions by the top-level site and by
 whether the connection carries credentials — Chromium's session cache key

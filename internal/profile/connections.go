@@ -69,6 +69,16 @@ type ConnPolicy struct {
 	// connection, the frame of b under a and its fetch on another. Firefox
 	// put all three on one.
 	FramePartition bool
+	// RetryForgetsTickets drops the server's TLS session tickets before a
+	// request is sent again after the connection it went out on died, so
+	// the retry's handshake is a full one. Firefox's
+	// nsHttpTransaction::Restart evicts every token of the connection's peer
+	// (SSLTokensCache::RemoveAll, "a poisoned token loops") — seen in its
+	// own log on hcapture -close (Firefox 161.0.1, 2026-12-08): each
+	// RemoveSSLToken, then a connection with no token to offer. Every retry
+	// on the stand and the one in the field report's run (issues-6) was a
+	// full handshake. Chromium's rule is not measured.
+	RetryForgetsTickets bool
 }
 
 // ConnPolicyFor returns the family's connection policy.
@@ -81,7 +91,8 @@ func ConnPolicyFor(family string) ConnPolicy {
 	case "firefox", "tor":
 		// Keyed by site since 0.14; 0.13 kept Firefox's pool whole. By
 		// credentials, with experienced connections shared, since 0.41.
-		return ConnPolicy{Attempts: 6, PartitionBySite: true, SplitCredentials: true, ShareExperienced: true}
+		return ConnPolicy{Attempts: 6, PartitionBySite: true, SplitCredentials: true, ShareExperienced: true,
+			RetryForgetsTickets: true}
 	}
 	return ConnPolicy{}
 }
