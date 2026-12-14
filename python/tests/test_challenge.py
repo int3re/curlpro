@@ -4,7 +4,7 @@ it with a solver.
 The detection and the session's handling of a solver run against the local
 stand (challenge_stand.py) with a solver that sets the clearance itself. The
 browser solver's own tests start the Chrome installed here and are skipped
-where there is none — and on CI, where there is no screen for its window.
+where there is none. CI supplies a virtual display.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import time
 import pytest
 
 import curlpro
-from curlpro.browser import Forwarder, find_chrome
+from curlpro.browser import Forwarder
 from curlpro.browser.chrome import to_record
 from curlpro.challenge import Challenge, detect
 
@@ -326,13 +326,7 @@ def test_the_forwarder_adds_the_credentials(stand):
 
 # --- the browser solver, with the Chrome installed here ------------------------
 
-browser = pytest.mark.skipif(
-    find_chrome() is None or bool(os.environ.get("CI")),
-    reason="needs the Chrome installed on this machine, and a screen for its window")
-
-
 @pytest.mark.browser
-@browser
 def test_the_browser_passes_the_check_without_a_trace(stand):
     solver = curlpro.BrowserSolver()
     opts = solver.session_options()
@@ -351,7 +345,6 @@ def test_the_browser_passes_the_check_without_a_trace(stand):
 
 @pytest.mark.browser
 @pytest.mark.network
-@browser
 def test_the_browser_passes_cloudflares_turnstile(stand):
     # Cloudflare's real widget from challenges.cloudflare.com, with its
     # always-pass test sitekey: the widget runs in the browser and hands the
@@ -364,7 +357,6 @@ def test_the_browser_passes_cloudflares_turnstile(stand):
 
 @pytest.mark.browser
 @pytest.mark.network
-@browser
 def test_a_check_that_wants_a_click_gets_one(stand):
     # Cloudflare's test sitekey that always asks for the checkbox. Without a
     # click it never passes; the solver finds the widget's frame in its
@@ -382,7 +374,6 @@ def test_a_check_that_wants_a_click_gets_one(stand):
 
 
 @pytest.mark.browser
-@browser
 def test_one_browser_kept_open_serves_several_solves(stand):
     # One browser for both solves, each in a tab of its own with the cookies
     # cleared first; the browser outlives them until closed.
@@ -405,7 +396,6 @@ def test_one_browser_kept_open_serves_several_solves(stand):
 
 
 @pytest.mark.browser
-@browser
 def test_the_light_flags_change_nothing_a_page_reads(stand):
     # The stand's fingerprint page — plugins, window.chrome, WebGL, client
     # hints, quota, permissions, media devices — read under the flags that
@@ -476,29 +466,37 @@ def test_the_gpu_choice_is_checked_and_becomes_the_switch(monkeypatch, tmp_path)
 
 
 @pytest.mark.browser
-@browser
 def test_the_discrete_gpu_is_another_real_identity(stand):
     # On a machine with two GPUs the second is a whole identity of its own:
     # the WebGL renderer moves, nothing else the stand's page reads does.
     from curlpro.browser import Chrome
 
     seen = []
+    # Hosted Linux runners have no pair of physical GPUs. Exercise two
+    # actual software renderers there, with the same page and assertions.
+    software = os.environ.get("CURLPRO_TEST_RENDERERS") == "software"
     for gpu in ("", "high-performance"):
+        args = ()
+        if software:
+            backend = "swiftshader" if gpu else "gl"
+            args = ("--use-gl=angle", f"--use-angle={backend}", "--ignore-gpu-blocklist")
         n = len(stand.fingerprints)
-        with Chrome(stand.base + "/fp", gpu=gpu):
+        with Chrome(stand.base + "/fp", gpu=gpu, extra_args=args):
             for _ in range(200):
                 if len(stand.fingerprints) > n:
                     break
                 time.sleep(0.05)
         seen.append(stand.fingerprints[n])
     default, discrete = seen
-    if default["webgl"] == discrete["webgl"]:
+    if software:
+        assert "none" not in (default["webgl"], discrete["webgl"]), seen
+        assert default["webgl"] != discrete["webgl"], seen
+    elif default["webgl"] == discrete["webgl"]:
         pytest.skip(f"one GPU here: {default['webgl']}")
     assert {k for k in default if default[k] != discrete.get(k)} == {"webgl"}
 
 
 @pytest.mark.browser
-@browser
 def test_a_session_of_another_version_is_refused(stand):
     solver = curlpro.BrowserSolver()
     with curlpro.Session("chrome-151-windows", solver=solver) as s:

@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "curlpro"
-version = "0.41.0"
+version = "0.41.1"
 description = "HTTP client with a browser's network fingerprint: TLS ClientHello, HTTP/2 and HTTP/3 frames, header order"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -55,12 +55,7 @@ testpaths = ["tests"]
 # release and warns until it is pinned. "function" is what the tests assume.
 asyncio_default_fixture_loop_scope = "function"
 markers = [
-    # Tests that need someone else's service: httpbin, browserleaks,
-    # cloudflare-quic. The main run is -m "not network" and therefore
-    # deterministic; these go to a job of their own, where an outage upstream
-    # does not colour the build.
-    "network: goes to the internet rather than to a local stand",
-    # Tests that start the Chrome installed on the machine: skipped where
-    # there is none, and on CI, where there is no screen for its window.
+    "network: needs a public endpoint",
     "browser: starts the installed Chrome",
+    "free_threaded: requires a free-threaded Python build",
 ]

@@ -30,6 +30,7 @@ def _profiles():
     curlpro.load_profiles(REPO / "profiles")
 
 
+@pytest.mark.free_threaded
 def test_the_gil_stays_off_where_it_is_off():
     """Importing the package must not switch the GIL back on: an extension
     module without free-threading support would, and the parallelism with

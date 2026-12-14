@@ -8,14 +8,13 @@ and the test reads that back.
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from curlpro.browser import Chrome, find_chrome
+from curlpro.browser import Chrome
 
 PAGE = b"""<!doctype html><title>driver</title>
 <input id=q autocomplete=off>
@@ -56,12 +55,7 @@ def site():
     srv.shutdown()
 
 
-browser = pytest.mark.skipif(find_chrome() is None or bool(os.environ.get("CI")),
-                             reason="needs the Chrome installed on this machine")
-
-
 @pytest.mark.browser
-@browser
 def test_the_driver_types_clicks_reads_and_leaves_no_trace(site):
     with Chrome(site, headless=True) as ch:
         tab = next(p["targetId"] for p in ch.pages() if p.get("type", "page") == "page")

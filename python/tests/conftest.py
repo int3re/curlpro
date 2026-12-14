@@ -8,15 +8,27 @@ test module used to carry this fixture of its own.
 import json
 import os
 import socket
+import sys
 from pathlib import Path
 
 import curlpro
+from curlpro.browser import find_chrome
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 
 PROXY_VARIABLES = ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy",
                    "NO_PROXY", "no_proxy")
+
+
+@pytest.fixture(autouse=True)
+def _browser_runtime(request):
+    if request.node.get_closest_marker("browser") is None:
+        return
+    if not find_chrome():
+        pytest.skip("Chrome or Edge is required")
+    if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        pytest.skip("Chrome needs a display, e.g. xvfb-run")
 
 
 @pytest.fixture(scope="session", autouse=True)

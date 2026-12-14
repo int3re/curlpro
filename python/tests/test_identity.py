@@ -3,7 +3,7 @@ session moved into its browser and back.
 
 The identity itself and the session's header run against the local stand;
 the browser's time zone and the handoff start the Chrome installed here and
-are skipped where there is none, and on CI.
+are skipped where there is none.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ import time
 import pytest
 
 import curlpro
-from curlpro.browser import find_chrome
 from curlpro.browser.chrome import to_devtools, to_record
 from curlpro.identity import accept_language
 
@@ -28,11 +27,6 @@ def stand():
     s = Stand()
     yield s
     s.close()
-
-
-browser = pytest.mark.skipif(
-    find_chrome() is None or bool(os.environ.get("CI")),
-    reason="needs the Chrome installed on this machine, and a screen for its window")
 
 
 def test_the_header_chrome_writes_for_a_list_of_languages():
@@ -85,7 +79,6 @@ def test_a_cookie_goes_to_the_browser_as_it_was():
 
 
 @pytest.mark.browser
-@browser
 def test_the_browser_keeps_the_identity_s_zone_everywhere(stand):
     # The page, a dedicated, a shared and a service worker: all in the
     # identity's zone and languages — a zone set on the page alone would be
@@ -104,7 +97,6 @@ def test_the_browser_keeps_the_identity_s_zone_everywhere(stand):
 
 
 @pytest.mark.browser
-@browser
 @pytest.mark.parametrize("keep_open", [False, True])
 def test_the_solver_s_browser_is_the_same_visitor(stand, keep_open):
     # The check page measures the visitor the requests describe: the
@@ -119,7 +111,6 @@ def test_the_solver_s_browser_is_the_same_visitor(stand, keep_open):
 
 
 @pytest.mark.browser
-@browser
 def test_the_session_goes_into_its_browser_and_back(stand):
     solver = curlpro.BrowserSolver()
     with curlpro.Session(**solver.session_options()) as s:

@@ -9,6 +9,12 @@ when its registry token is in the secrets ([bindings/README.md](../bindings/READ
 
 The first release was **0.2.0, 5 September 2026**:
 [pypi.org/project/curlpro](https://pypi.org/project/curlpro/). The current one is
+**0.41.1**. The catalogue now includes 416 profiles with individual baselines.
+The ClientHello JSON decoder accepts numeric TLS identifiers alongside names.
+This patch also includes fixes to profile loading, protocol selection and
+the bindings. CI runs the complete Python suite with Chrome, local HTTP/2
+and HTTP/3 stands and a free-threaded interpreter.
+
 **0.41.0** — a minor, for two profile fields and a value in the fingerprint.
 The Firefox profiles open HTTP/2 on stream 3, as Firefox does. Gecko's
 `Http2Session` starts its count there — stream 1 is kept for an HTTP/1.1

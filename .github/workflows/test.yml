@@ -161,7 +161,6 @@ jobs:
   # The floor is the 3.9 declared in pyproject — a floor nothing checks is a
   # guess, not a promise.
   python:
-    needs: go
     strategy:
       fail-fast: false
       matrix:
@@ -190,14 +189,14 @@ jobs:
       # tests — synchronous and asynchronous alike — skip quietly, and that is
       # exactly the path where a C memory lifetime bug once hid.
       - name: install
-        run: python -m pip install pytest pytest-asyncio websockets ./python
+        run: python -m pip install pytest pytest-asyncio websockets mypy ./python
 
       - name: tests
         env:
           CURLPRO_LIBRARY: ${{ github.workspace }}/dist/libcurlpro.so
-        run: cd python && python -m pytest tests -q -rs --tb=short -m "not network"
+        run: bash scripts/ci-python.sh compatibility
 
-  # Python without the GIL (3.14t). The package is ctypes and pure Python, so
+  # The unfiltered suite runs on Python without the GIL (3.14t). The package is ctypes and pure Python, so
   # the py3-none wheel installs there as it is; what this job checks is that
   # importing it leaves the GIL off — an extension module without
   # free-threading support would switch it back on, and the parallelism
@@ -205,7 +204,6 @@ jobs:
   # really run at once (tests/test_threads.py). The last step prints how far
   # fetching and parsing scale over the runner's cores.
   free-threaded:
-    needs: go
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -217,6 +215,11 @@ jobs:
         with:
           python-version: "3.14t"
 
+      - name: display for Chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+
       - name: certs
         run: bash scripts/gen-certs.sh
 
@@ -224,7 +227,7 @@ jobs:
         run: CGO_ENABLED=1 go build -buildmode=c-shared -o dist/libcurlpro.so ./lib
 
       - name: install
-        run: python -m pip install pytest pytest-asyncio websockets ./python
+        run: python -m pip install pytest pytest-asyncio websockets mypy ./python
 
       # No PYTHON_GIL here: the question is whether the GIL stays off by
       # itself once the package is imported.
@@ -241,7 +244,15 @@ jobs:
         env:
           PYTHON_GIL: "0"
           CURLPRO_LIBRARY: ${{ github.workspace }}/dist/libcurlpro.so
-        run: cd python && python -m pytest tests -q -rs --tb=short -m "not network"
+        run: bash scripts/ci-python.sh full
+
+      - name: upload full pytest report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-full
+          path: ${{ runner.temp }}/pytest.xml
+          if-no-files-found: error
 
       - name: scaling
         env:
@@ -282,16 +293,10 @@ jobs:
           go test -race -count=1 -tags pythonh3 -v -run '^TestPythonHTTP3$' ./internal/client | tee "$RUNNER_TEMP/http3.log"
           grep -q '^--- PASS: TestPythonHTTP3 ' "$RUNNER_TEMP/http3.log"
 
-  # Tests against someone else's services, kept apart on purpose. They check
-  # real-world behaviour that no local stand reproduces — an oracle's verdict on
-  # the fingerprint, HTTP/3 to a live host — but httpbin being down says nothing
-  # about this library, so a failure here is reported and not fatal. It used to
-  # be one job with a `|| pytest --lf` retry, which is a way of admitting
-  # flakiness rather than containing it.
+  # Exercise the integration subset on regular CPython as well. The same
+  # tests run in the full 3.14t job, with no markers filtered out.
   network:
-    needs: python
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -302,6 +307,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: display for Chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+
       - name: certs
         run: bash scripts/gen-certs.sh
 
@@ -309,9 +319,9 @@ jobs:
         run: CGO_ENABLED=1 go build -buildmode=c-shared -o dist/libcurlpro.so ./lib
 
       - name: install
-        run: python -m pip install pytest pytest-asyncio websockets ./python
+        run: python -m pip install pytest pytest-asyncio websockets mypy ./python
 
       - name: tests
         env:
           CURLPRO_LIBRARY: ${{ github.workspace }}/dist/libcurlpro.so
-        run: cd python && python -m pytest tests -q -rs --tb=short -m network
+        run: bash scripts/ci-python.sh integration
