@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"fmt"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // GreaseValue is the GREASE marker in the profile's numeric lists (0x0a0a).
@@ -15,9 +15,8 @@ const GreaseValue = uint16(utls.GREASE_PLACEHOLDER)
 // Extension is a ClientHello extension in declarative form.
 //
 // The type names match the curl-impersonate corpus (tests/signatures/*.yaml)
-// to keep the import straightforward. Values are numbers, as they are there:
-// the uTLS JSON codec accepts string names only, so we build the spec ourselves
-// and depend neither on the dicttls dictionary nor on its gaps around ECH.
+// to keep the import straightforward. This schema uses numeric lists and
+// constructs extensions directly, including ECH.
 type Extension struct {
 	Type string `json:"type"`
 

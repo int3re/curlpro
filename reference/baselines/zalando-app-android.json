@@ -1,0 +1,13 @@
+{
+  "profile": "zalando-app-android",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d1514h2_8daaf6152771_43ade6aba3df"
+  ],
+  "ja3n": [
+    "4e3f1cb6f800f5f840099be45843aa0e"
+  ],
+  "akamai": "1:4096;3:4294967295;4:16777216;5:16384;6:4294967295|15663105|0|m,p,a,s",
+  "recorded": "2026-12-14T16:45:43Z",
+  "user_agent": "okhttp/5.5.0"
+}

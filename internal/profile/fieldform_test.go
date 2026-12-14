@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // helloExtensions builds the profile's hello and returns its extensions,

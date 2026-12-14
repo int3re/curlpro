@@ -1,0 +1,13 @@
+{
+  "profile": "mesh-app-ios-2",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d1714h2_0633f72d41ca_14788d8d241b"
+  ],
+  "ja3n": [
+    "47e81c30acfb7136fd63c8c90db110f2"
+  ],
+  "akamai": "1:4096;3:100;4:2097152|15663105|0|m,a,s,p",
+  "recorded": "2026-12-14T16:17:05Z",
+  "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"
+}

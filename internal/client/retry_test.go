@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bogdanfinn/fhttp/http2"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2"
 )
 
 // The classification "the request was certainly not processed" repeats

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // The header assembly may be right while something else reaches the wire: part

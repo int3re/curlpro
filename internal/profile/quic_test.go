@@ -3,7 +3,7 @@ package profile
 import (
 	"testing"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // specWithQUIC builds a spec carrying the divergences the uquic parrot has.

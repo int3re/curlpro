@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // Identifiers of transport parameters specific to Chromium.

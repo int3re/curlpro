@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // The HTTP cache: a browser's memory of what it fetched.

@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // Stream is a response whose body is read in parts.

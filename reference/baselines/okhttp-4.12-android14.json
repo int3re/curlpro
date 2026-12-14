@@ -1,0 +1,13 @@
+{
+  "profile": "okhttp-4.12-android14",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d1512h2_8daaf6152771_40271e0a5736"
+  ],
+  "ja3n": [
+    "a880a135add9c3818890263457e04b42"
+  ],
+  "akamai": "4:16777216|16711681|0|m,p,a,s",
+  "recorded": "2026-12-14T18:07:20Z",
+  "user_agent": "okhttp/4.12.0"
+}

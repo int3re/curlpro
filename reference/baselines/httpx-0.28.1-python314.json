@@ -1,0 +1,13 @@
+{
+  "profile": "httpx-0.28.1-python314",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d1712h1_ab0a1bf427ad_8e6e362c5eac"
+  ],
+  "ja3n": [
+    "0e77c8952980e7be5adf159a9a7fffc4"
+  ],
+  "akamai": "1:4096;2:0;4:65535;5:16384;3:100;6:65536|16777216|0|m,a,s,p",
+  "recorded": "2026-12-14T18:07:15Z",
+  "user_agent": "python-httpx/0.28.1"
+}

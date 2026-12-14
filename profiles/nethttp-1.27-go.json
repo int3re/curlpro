@@ -1,0 +1,74 @@
+{
+  "name": "nethttp-1.27-go",
+  "tls": {
+    "raw_client_hello": "FgMBBfYBAAXyAwNOEFivrBfoyyTAS10R9wGxQhTY0H7Qa9wvhkERLpxnLSAQzbhiCKq4HfIfxO89pTJu8UTDUFqv4NLCtHm9nE7wPAAawCvAL8AswDDMqcyowAnAE8AKwBQTARMCEwMBAAWPAAAADgAMAAAJbG9jYWxob3N0AAsAAgEA/wEAAQAAFwAAABIAAAAFAAUBAAAAAAAKABAADhHsEesR7QAdABcAGAAZAA0AHAAaCQQJBQkGCAQEAwgHCAUIBgQBBQEGAQUDBgMAMgAgAB4JBAkFCQYIBAQDCAcIBQgGBAEFAQYBBQMGAwIBAgMAEAAOAAwCaDIIaHR0cC8xLjEAKwAFBAMEAwMAMwTqBOgR7ATA+aGDpiVx0joF8bp+36hMyYZ9frtQryBnGjBTv9JSfXoGguGWrAEQddOf78FFaclNdwkh2GmGrulAlqGtY7AHhLsFrFSVBGN+kHkgfBC8N/Kio8EnlUPJbOW4axc6xHo/dwK9NSymCFg5QQwgauZYtAjJNpdj1iUjXSGEgvULHJeljGk5N4IqJPIFlox+JIsvYGGyFhY77KdRgvMwgJlPtreU+Ahh2xOwuPgZfxulE8VTJ3F/LVS92TOOzhOYYwSrvBW+weVfnMVmsJQ0J1R5FUDOzKkqAhsUVUxHVGesXYxGdqxQGfoVQddwr0y0UhGKyvWNurw/BhIAfRS9K/qcTlAtTCZ3P2anytQ0/SwftylXQ0S32KOiUkmPQxPJV1m6+Pagm4ZrFUcaQpA7h1KJuuATUPk6clKr90KdIUpmlJtf7is319wGfjS9dZar6YGCcqAUn+XIziIlZmxngZwRdiGSWmaZurIRvgwRyRqnMFFDN4h7fcN6imasHknKkojDa1kp3JNKuNYzWTG+OJjLPAlPxzduWQiT/OyjNrKVPnxYaUQVpcTCkuwpD8xZp/mODjTJiysN4hSsogW5/Ko+1DQ91lzJ1HZ137KHhRMcYlrMx2smXDNxzdGMCYAhhfsrRPFWW6RaoWsqgoFgH1A0TbgKLOYHb6ign+uhFSVkcuiHOpWLdHNKOQuHCIxBqzEUbgJOpmx2BIhSvfgDzxKIetIt2HRa++NsFtSEw0kJrgEOOvWQ+fMainqBfjax53cU2ZElKLLMyfEw07ZBEzAzSklRYJUH8FU4r6uU7LFjjohTq5QGl6GAGXCIo+AtxIwE5Ps07jzDjVuyaEld8aiaituuJbpK1NQSOwB1sPd8A5fD9blEjOWplIE3nLRikoZwIiXEPjM7p7JneYlQOUWxziNnrLMQzTtGQ3EQRpqWoBgF+AFMTjoa+JUPcMSwpCNtjlgxmrJfNTVXB2oZoRQtv4K6QgltHSZjf/lL1SglChJp1bF6+reYe6StMvOnkuNihHkQ5oCZ2da0cNG7yBevoejGkNoyyLkB4tQrXDAldRwl8AVqo1yybFNC0+YGq8LBcvKV+VfNAQB8mGjBg4yj5jc8MNEXQKCR6ViUmXdu3AyeTNJCexqa6wWnMJGCzAqEncQ8KNkf0DcjeqzH9OslFSkT0XRxbZVPotWDTqF5PrytmNdsnmrGZ1qe9EwBrKmPrVEbf5cwNpdai3xobGVNmfK+u+W6xKRGdousrAN48dM1MjY2ktAUk5GWeTs18TPDCmFL3JuehSK9iTONUeeMVBApk7cUahl5OEbCfzsPE0EFHnMFlBogRAGxxNIIPhKT1uu96ueeAmoI1BFp2YyFD+ZAm9ocaLkzWlSayJSZaYl3vta9uDnP+3xvHAhJfLKzgTuBbtIucwEVxGeri+OWpSlyijKuFtp2cPkcT2hBsAWx47u6iTlVvesNILlzDpUfpBsgf1mRKgxEu8NKnUWOUDUMICUf2aZQ2kAotxaBeymA8vpFFnSnaKFl8GYaWBtKkELYud2hI1PmhUfjmwLmADmpi+ApOV31CDMPmuWanz+NQs+UX4NWIBwvp1F+8BwZdzMe/CbaL7CEsb6K3F/IJQAdACCNQs+UX4NWIBwvp1F+8BwZdzMe/CbaL7CEsb6K3F/IJQ==",
+    "signature_algorithms": [
+      2308,
+      2309,
+      2310,
+      2052,
+      1027,
+      2055,
+      2053,
+      2054,
+      1025,
+      1281,
+      1537,
+      1283,
+      1539
+    ],
+    "permute_extensions": false
+  },
+  "http1": {},
+  "http2": {
+    "settings": [
+      {
+        "id": 2,
+        "value": 0
+      },
+      {
+        "id": 4,
+        "value": 4194304
+      },
+      {
+        "id": 5,
+        "value": 1048576
+      },
+      {
+        "id": 6,
+        "value": 10485760
+      }
+    ],
+    "connection_window_update": 1073741824,
+    "pseudo_order": [
+      ":authority",
+      ":method",
+      ":path",
+      ":scheme"
+    ],
+    "stream_weight": 0
+  },
+  "http3": {},
+  "quic": {},
+  "headers": {
+    "user_agent": "Go-http-client/2.0",
+    "order": [
+      {
+        "key": "accept-encoding",
+        "value": "gzip"
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      }
+    ]
+  },
+  "websocket": {},
+  "client_hints": {},
+  "fetch": {},
+  "resources": {}
+}

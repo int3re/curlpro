@@ -104,12 +104,14 @@ DESKTOP = [
     ("chrome-154-windows", "windows", "154"), ("chrome-154-macos", "macos", "154"), ("chrome-154-linux", "linux", "154"),
     # Chrome 155 to 158 for Windows are captured (2026-10-10, 2026-10-29,
     # 2026-11-06, 2026-11-29); their macOS and Linux twins, and Chrome 159,
-    # are derived (scripts/derive-current.py). Linux has no 159.
+    # are derived (scripts/derive-current.py).
     ("chrome-155-windows", "windows", "155"), ("chrome-155-macos", "macos", "155"), ("chrome-155-linux", "linux", "155"),
     ("chrome-156-windows", "windows", "156"), ("chrome-156-macos", "macos", "156"), ("chrome-156-linux", "linux", "156"),
     ("chrome-157-windows", "windows", "157"), ("chrome-157-macos", "macos", "157"), ("chrome-157-linux", "linux", "157"),
     ("chrome-158-windows", "windows", "158"), ("chrome-158-macos", "macos", "158"), ("chrome-158-linux", "linux", "158"),
     ("chrome-159-windows", "windows", "159"), ("chrome-159-macos", "macos", "159"),
+    ("chrome-159-linux", "linux", "159-linux"),
+    ("chrome-160-windows", "windows", "160"), ("chrome-160-macos", "macos", "160"),
 ]
 # Not edge-153-windows: Edge writes its own build into "Microsoft Edge";v= and
 # sec-ch-ua-full-version (153.0.3xxx.xx) next to Chromium's in the list, and

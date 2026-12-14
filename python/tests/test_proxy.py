@@ -7,36 +7,18 @@ succeeded but that it really went through the proxy rather than past it.
 from __future__ import annotations
 
 import socket
-from pathlib import Path
 
 import pytest
 
 import curlpro
 from proxyserver import HTTPProxy, Socks5Proxy
 
-REPO = Path(__file__).resolve().parents[2]
 TARGET = "https://httpbin.org/get"
 
-
-def _online() -> bool:
-    try:
-        with socket.create_connection(("httpbin.org", 443), timeout=5):
-            return True
-    except OSError:
-        return False
+pytestmark = pytest.mark.network
 
 
-# Goes to the internet: the network marker keeps these out of the main
-# run, so an outage of someone else's service does not read as a bug here.
-pytestmark = [pytest.mark.network, pytest.mark.skipif(not _online(), reason="no access to httpbin.org")]
-
-
-@pytest.fixture(scope="session", autouse=True)
-def _profiles():
-    curlpro.load_profiles(REPO / "profiles")
-
-
-def test_http_connect_proxy():
+def test_http_connect_proxy(httpbin):
     with HTTPProxy() as proxy:
         with curlpro.Session(proxy=f"http://{proxy.url_host}") as s:
             r = s.get(TARGET)
@@ -44,7 +26,7 @@ def test_http_connect_proxy():
         assert proxy.tunnels == ["httpbin.org:443"], "the request did not go through the proxy"
 
 
-def test_http_proxy_with_auth():
+def test_http_proxy_with_auth(httpbin):
     with HTTPProxy(auth=("user", "s3cret")) as proxy:
         with curlpro.Session(proxy=f"http://user:s3cret@{proxy.url_host}") as s:
             assert s.get(TARGET).status == 200
@@ -64,14 +46,14 @@ def test_http_proxy_rejects_wrong_password():
         assert proxy.tunnels == []
 
 
-def test_socks5_proxy():
+def test_socks5_proxy(httpbin):
     with Socks5Proxy() as proxy:
         with curlpro.Session(proxy=f"socks5://{proxy.url_host}") as s:
             assert s.get(TARGET).status == 200
         assert proxy.tunnels == ["httpbin.org:443"]
 
 
-def test_socks5_proxy_with_auth():
+def test_socks5_proxy_with_auth(httpbin):
     with Socks5Proxy(auth=("user", "s3cret")) as proxy:
         with curlpro.Session(proxy=f"socks5://user:s3cret@{proxy.url_host}") as s:
             assert s.get(TARGET).status == 200
@@ -86,33 +68,35 @@ def test_socks5_proxy_rejects_wrong_password():
         assert proxy.tunnels == []
 
 
-def _stand_up() -> bool:
-    try:
-        with socket.create_connection(("localhost", 8443), timeout=1):
-            return True
-    except OSError:
-        return False
-
-
-@pytest.mark.skipif(not _stand_up(), reason="no echo-server on :8443")
 def test_fingerprint_survives_proxy():
     """A proxy must not affect the TLS fingerprint: it tunnels bytes.
 
     Checked on a local stand rather than an external service: a test about
     tunnelling must not fail because of somebody else's network.
     """
-    stand = "https://localhost:8443/json"
-    with curlpro.Session(verify=False) as s:
-        direct = s.get(stand).json()["ja4"]
+    try:
+        with socket.create_connection(("localhost", 8443), timeout=1):
+            pass
+    except OSError:
+        pytest.skip("no echo-server on :8443")
 
+    # The echo server includes random GREASE signature algorithms in its
+    # JA4 hash. Use the same fixed profile as test_smoke's reference test,
+    # so the complete server hash can be compared across fresh connections.
+    def observed(proxy=None):
+        with curlpro.Session("chrome-151-windows", proxy=proxy, verify=False) as session:
+            actual = session.get("https://localhost:8443/json").json()["ja4"]
+            assert actual == session.fingerprint().ja4
+            return actual
+
+    direct = observed()
     with Socks5Proxy() as proxy:
-        with curlpro.Session(proxy=f"socks5://{proxy.url_host}", verify=False) as s:
-            through_socks = s.get(stand).json()["ja4"]
-        assert proxy.tunnels == ["localhost:443"] or proxy.tunnels == ["localhost:8443"]
+        through_socks = observed(f"socks5://{proxy.url_host}")
+        assert proxy.tunnels == ["localhost:8443"]
 
     with HTTPProxy() as proxy:
-        with curlpro.Session(proxy=f"http://{proxy.url_host}", verify=False) as s:
-            through_http = s.get(stand).json()["ja4"]
+        through_http = observed(f"http://{proxy.url_host}")
+        assert proxy.tunnels == ["localhost:8443"]
 
     assert direct == through_socks == through_http
 

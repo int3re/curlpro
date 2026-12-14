@@ -548,6 +548,29 @@ present in the ciphers, supported_groups, supported_versions and key_share.
 not "fix" this with `--disable-features=PostQuantumKyber` — a real Chrome does not
 send that.
 
+## Checking HTTP/3 on loopback
+
+To run the nine Python HTTP/3 integration tests when public UDP/443 is
+unavailable, set `CURLPRO_LIBRARY` to the absolute path of the built shared
+library. Set `CURLPRO_TEST_PYTHON` to the Python executable in the environment
+with the project's test dependencies (default `python`). From the repository
+root, run
+
+```sh
+go test -count=1 -tags pythonh3 -v -run '^TestPythonHTTP3$' ./internal/client
+```
+
+The Go test starts local DNS, TCP and QUIC listeners and supplies pytest with
+a temporary CA. It derives JA4 from the received QUIC Initial packets and
+`h3_text` from the HTTP/3 frames and pseudo-headers. It also checks that the
+server accepted ECH. A skipped case fails the run. The ordinary network suite
+still uses the public endpoints, whose reachability is separate from this check.
+
+The `http3` job in [the test workflow](../.github/workflows/test.yml) runs
+these nine cases on every pull request and push to `main` with Python 3.14t
+and the Go race detector. A missing Go runner or any failed or skipped case
+fails the job.
+
 ## Public endpoints
 
 | Endpoint | Status | What it gives |

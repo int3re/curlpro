@@ -13,9 +13,9 @@ import (
 	"os"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
-	"github.com/bogdanfinn/fhttp/http2"
-	utls "github.com/refraction-networking/utls"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 
 	"github.com/curlpro/curlpro/internal/profile"
 )

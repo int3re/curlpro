@@ -1,0 +1,13 @@
+{
+  "profile": "nike-app-ios",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d1314h2_f57a46bbacb6_14788d8d241b"
+  ],
+  "ja3n": [
+    "4ae9619a31749ee24c7e77ec3162be41"
+  ],
+  "akamai": "1:4096;3:100;4:2097152;5:16384;6:4294967295|15663105|0|m,s,p,a",
+  "recorded": "2026-12-14T16:17:12Z",
+  "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"
+}

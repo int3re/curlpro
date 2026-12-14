@@ -17,10 +17,9 @@ The Android version is the running OS a device plausibly reports, spread across
 13–16 rather than pinned to one: a pool where every phone runs the same Android
 would itself be a tell.
 
-Two profiles carry the pool. ``chrome-152-android`` gets model and version —
-modern Chrome froze the model out of the User-Agent, so it travels only in the
-hints. ``yandex-26.8-android`` gets ``arch`` too and writes the model into the
-User-Agent through its template, so there the pool is 46 distinct UA strings.
+Chrome 152 through 160 and Yandex 26.8 use the pool. A chosen phone
+supplies the model and version for the UA template and client hints.
+Yandex also uses the architecture.
 
 Each phone also carries its screen and memory, for the hints a site may ask
 for besides the model (STAGE45): ``dpr``, ``screen`` (CSS pixels), ``panel``
@@ -50,14 +49,15 @@ import math
 import sys
 from pathlib import Path
 
+from chrome_releases import ANDROID_RELEASES
+from chromium_brands import sec_ch_ua
+
 ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "scripts" / "android-devices.json"
 
 # profile name -> whether its devices carry arch (Yandex writes it into the UA)
 TARGETS = {
     "chrome-152-android": False,
-    "chrome-156-android": False,
-    "chrome-159-android": False,
     "yandex-26.8-android": True,
 }
 
@@ -65,13 +65,14 @@ TARGETS = {
 # The Chrome builds a derived profile's phones run, newest last: chromiumdash,
 # Stable, Android, read 2026-10-29. The phones cycle through them, as the
 # desktop identities cycle through theirs; the default is the newest.
-BUILDS = {"chrome-156-android": ["156.0.8078.47", "156.0.8078.48", "156.0.8078.49",
-                                 "156.0.8078.73", "156.0.8078.74"],
-          # chromiumdash, Stable, Android, read 2026-11-29.
-          "chrome-159-android": ["159.0.8154.18", "159.0.8154.33"]}
-# The derived profile's brands (chromium_brands.py, as measured on Chrome 156).
-BRANDS = {"chrome-156-android": '"Not:A-Brand";v="8", "Chromium";v="156", "Google Chrome";v="156"',
-          "chrome-159-android": '"Google Chrome";v="159", "Not/A)Brand";v="8", "Chromium";v="159"'}
+BUILDS = {
+    "chrome-156-android": ["156.0.8078.47", "156.0.8078.48", "156.0.8078.49",
+                           "156.0.8078.73", "156.0.8078.74"],
+    # chromiumdash, Stable, Android, read 2026-11-29.
+    "chrome-159-android": ["159.0.8154.18", "159.0.8154.33"],
+    **{f"chrome-{major}-android": [build] for major, (build, _) in ANDROID_RELEASES.items()},
+}
+TARGETS.update(dict.fromkeys(BUILDS, False))
 
 # Chromium's default network estimate per connection type
 # (net/nqe/network_quality_estimator_params.cc): http RTT ms, downlink kbps.
@@ -122,9 +123,11 @@ def ua_defaults(name: str) -> dict:
     STAGE16)."""
     if name not in BUILDS:
         return {}
+    major = int(name.split("-")[1])
+    brands = sec_ch_ua(major, "Google Chrome", major)
     full = BUILDS[name][-1]
     return {"sec-ch-ua-full-version": f'"{full}"', "sec-ch-ua-arch": '""', "sec-ch-ua-bitness": '""',
-            "sec-ch-ua-wow64": "?0", "sec-ch-ua-full-version-list": full_version_list(BRANDS[name], full),
+            "sec-ch-ua-wow64": "?0", "sec-ch-ua-full-version-list": full_version_list(brands, full),
             "sec-ch-ua-form-factors": '"Mobile"'}
 
 

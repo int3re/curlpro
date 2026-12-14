@@ -121,12 +121,12 @@ def test_a_delta_on_a_pooled_profile_has_no_pool_unless_it_says_so():
     """The macOS Safari profiles stand on the iOS captures, Edge on Chrome 153,
     the transcribed iOS and iPadOS deltas on the iOS captures: none of them may
     inherit a pool, a template or the parent's hint values."""
-    pooled = {f"chrome-{v}-{o}" for v in (151, 152, 153, 154, 155, 156, 157, 158)
+    pooled = {f"chrome-{v}-{o}" for v in range(151, 160)
               for o in ("windows", "macos", "linux")} | set(SEED["ios"]) | {
         p.stem for p in (REPO / "profiles").glob("firefox-*-linux.json")}
-    pooled |= {"chrome-159-windows", "chrome-159-macos"}  # Linux has no 159
+    pooled |= {"chrome-160-windows", "chrome-160-macos"}
     pooled |= {"crios-159-ios", "edgios-158-ios"}  # the iPhone apps on WebKit (fxios writes the frozen 18_7)
-    pooled |= {"chrome-152-android", "chrome-156-android", "chrome-159-android", "yandex-26.8-android"}
+    pooled |= {f"chrome-{v}-android" for v in range(152, 161)} | {"yandex-26.8-android"}
     pooled |= {f"yandex-26.10-{o}" for o in ("windows", "macos", "linux", "ios")}
     # The files on disk, not the registry: another test may register a delta on
     # a pooled profile, and that one inherits the pool by design.

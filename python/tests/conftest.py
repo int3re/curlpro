@@ -5,7 +5,9 @@ Installed from a wheel the package carries its profiles and loads them on
 first use; run from the repository there is no such directory, and each
 test module used to carry this fixture of its own.
 """
+import json
 import os
+import socket
 from pathlib import Path
 
 import curlpro
@@ -36,3 +38,55 @@ def _no_machine_proxy(monkeypatch):
         return
     for name in PROXY_VARIABLES:
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(scope="session")
+def httpbin():
+    """Probe once, only when a selected test actually needs httpbin."""
+    try:
+        with socket.create_connection(("httpbin.org", 443), timeout=5):
+            pass
+    except OSError as exc:
+        pytest.skip(f"no access to httpbin.org: {exc}")
+
+
+@pytest.fixture(scope="session")
+def http3_target():
+    """Only the Go integration runner supplies a loopback port and temporary CA."""
+    config = json.loads(os.environ.get("CURLPRO_TEST_HTTP3", "null"))
+
+    def target(url, *, ech=False):
+        if config is None:
+            return url, {"trust_env": False}
+        host = "h3ech.test" if ech else "localhost"
+        path = "/ech" if ech else "/fp" if url.endswith("/fp") else "/"
+        options = {"verify": config["ca"], "trust_env": False, "dns": config["dns"] if ech else "off"}
+        return f"https://{host}:{int(config['port'])}{path}", options
+
+    return target
+
+
+@pytest.fixture(scope="session")
+def require_quic():
+    """Distinguish a silent UDP path from an HTTP/3 regression.
+
+    Only skip a timeout if a second HTTP/3 implementation also times out.
+    curl_cffi is optional. Without it, let the original error surface.
+    """
+    def probe(url):
+        try:
+            with curlpro.Session(http3=True, trust_env=False, timeout=8) as session:
+                assert session.get(url).proto.startswith("HTTP/3")
+        except curlpro.Timeout as timeout:
+            try:
+                from curl_cffi import requests
+            except ImportError:
+                raise timeout from None
+            try:
+                with requests.Session(trust_env=False) as control:
+                    control.get(url, http_version="v3only", timeout=8, allow_redirects=False)
+            except requests.exceptions.Timeout:
+                pytest.skip(f"QUIC timeout with both curlPro and curl_cffi at {url}")
+            raise
+
+    return probe

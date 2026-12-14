@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bogdanfinn/fhttp/http2/hpack"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2/hpack"
 
 	"github.com/curlpro/curlpro/internal/fingerprint"
 	"github.com/curlpro/curlpro/internal/profile"

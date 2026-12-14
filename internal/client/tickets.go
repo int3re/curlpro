@@ -3,7 +3,7 @@ package client
 import (
 	"sync"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // Shared ticket caches.

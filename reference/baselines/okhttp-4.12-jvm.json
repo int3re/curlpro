@@ -1,0 +1,13 @@
+{
+  "profile": "okhttp-4.12-jvm",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d1114h2_5e2a75874763_62776a4e08ff"
+  ],
+  "ja3n": [
+    "62fca0517ede5e19ed3f55acb187386a"
+  ],
+  "akamai": "4:16777216|16711681|0|m,p,a,s",
+  "recorded": "2026-12-14T18:07:24Z",
+  "user_agent": "okhttp/4.12.0"
+}

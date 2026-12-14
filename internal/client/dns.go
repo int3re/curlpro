@@ -18,7 +18,7 @@ import (
 
 	"github.com/curlpro/curlpro/internal/dnsrr"
 	"github.com/curlpro/curlpro/internal/profile"
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 	"golang.org/x/net/dns/dnsmessage"
 )
 

@@ -11,10 +11,10 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/refraction-networking/uquic"
-	"github.com/refraction-networking/uquic/http3/qlog"
-	"github.com/refraction-networking/uquic/qlogwriter"
-	"github.com/refraction-networking/uquic/quicvarint"
+	"github.com/curlpro/curlpro/third_party/uquic"
+	"github.com/curlpro/curlpro/third_party/uquic/http3/qlog"
+	"github.com/curlpro/curlpro/third_party/uquic/qlogwriter"
+	"github.com/curlpro/curlpro/third_party/uquic/quicvarint"
 )
 
 const maxQuarterStreamID = 1<<60 - 1

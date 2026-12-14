@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
-	utls "github.com/refraction-networking/utls"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 
 	"github.com/curlpro/curlpro/internal/profile"
 )

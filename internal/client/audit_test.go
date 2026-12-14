@@ -25,8 +25,8 @@ import (
 	"testing"
 	"time"
 
-	uh3 "github.com/refraction-networking/uquic/http3"
-	utls "github.com/refraction-networking/utls"
+	uh3 "github.com/curlpro/curlpro/third_party/uquic/http3"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 
 	"github.com/curlpro/curlpro/internal/profile"
 )

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	quic "github.com/refraction-networking/uquic"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
 
 	"github.com/curlpro/curlpro/internal/fingerprint"
 	"github.com/curlpro/curlpro/internal/profile"

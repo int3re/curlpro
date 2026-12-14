@@ -5,7 +5,8 @@ Licensed under Apache 2.0; the full text is in the LICENSE file.
 
 The project uses third-party code; its licences are listed below.
 
-Dependencies (pulled in by the Go module, not stored in the repository):
+Dependencies shipped in third_party/ and vendor/:
+  github.com/refraction-networking/clienthellod — Apache-2.0
   github.com/refraction-networking/utls   — BSD-3-Clause
   github.com/refraction-networking/uquic  — BSD-3-Clause and MIT
   github.com/bogdanfinn/fhttp             — BSD-3-Clause
@@ -32,7 +33,7 @@ for commercial monetisation. It is the only component under that licence, and
 it can be excluded from the build entirely with -tags nofoxio; nothing else
 changes. JA4 for TLS, computed elsewhere in the same package, is BSD-3.
 
-Dependencies are vendored in vendor/ and carry their own licence files there.
+The upstream revisions of the local copies are listed in third_party/README.md.
 
 The browser profiles in profiles/ were obtained by our own measurements of live
 browsers and by importing the curl-impersonate signatures (MIT) — see docs/. Some

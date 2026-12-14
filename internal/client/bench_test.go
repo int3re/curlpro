@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 	"github.com/klauspost/compress/zstd"
 
 	"github.com/curlpro/curlpro/internal/profile"

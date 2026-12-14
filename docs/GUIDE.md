@@ -102,7 +102,7 @@ touch it.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `impersonate` | `chrome-158-windows` | the profile name, the newest Chrome captured whole (`chrome-151-windows` through 0.16.0, `chrome-155-windows` in 0.17 and 0.18, `chrome-156-windows` from 0.19 to 0.22, `chrome-157-windows` from 0.34 to 0.38); `list_profiles()` has all 366 (and loads them first, like every profile function, since 0.15.2), `list_profiles(measured=True)` the 56 captured whole |
+| `impersonate` | `chrome-158-windows` | the profile name, the newest Chrome captured whole (`chrome-151-windows` through 0.16.0, `chrome-155-windows` in 0.17 and 0.18, `chrome-156-windows` from 0.19 to 0.22, `chrome-157-windows` from 0.34 to 0.38); `list_profiles()` has all 416 (and loads them first, like every profile function, since 0.15.2), `list_profiles(measured=True)` the 61 captured whole |
 | `verify` | `True` | `True` — system roots; a PEM path — trust only that root; `False` — no verification |
 | `cert` | `None` | `(certificate, key)` paths for mutual TLS |
 | `trust_env` | `True` | take the proxy from `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`, honouring `NO_PROXY`; an explicit `proxy` always wins |
@@ -117,7 +117,7 @@ touch it.
 | `force_http1` | `False` | offer `http/1.1` alone in ALPN. This changes JA4 (two characters of it), legitimately: a browser without h2 looks like that |
 | `post_quantum` | `True` | `False` drops X25519MLKEM768 and its 1216-byte key share: the hello of a browser with post-quantum key agreement off by policy. JA4 stays, JA3 and the size move, the hello fits one TCP segment. `"mlkem"` (0.40) puts X25519MLKEM768 into a hello that lacks it — Chrome 124–130's Kyber draft renamed, the group added to Chrome 98–123's and Chrome 131 for Android's — for a site that refuses every hello without ML-KEM (ServicePipe does); the hello is then not the one that version sent, and `fingerprint().hello_edits` and the audit's `hello_not_the_browsers` say so |
 | `resume` | `True` | TLS session resumption with tickets, one cache per session, as a browser does. On since the resuming hello was measured (Chrome 153 and Firefox 156): the first hello plus `pre_shared_key` last, no early data, and for Firefox without `session_ticket` — which is what goes out. The first hello of a session is untouched, so every fingerprint stays what it was |
-| `http3` | `False` | go to QUIC at once. The profile needs an `http3` section (51 have one: every Chromium build from 151, and since 0.40.1 Safari 27 and the iPhone apps on it, section 12). Through a proxy a `masque://` one, or a `socks5://` one that relays UDP; any other raises rather than going direct, which would publish the address the proxy was hiding |
+| `http3` | `False` | go to QUIC at once. The profile needs an `http3` section (75 have one: every Chromium build from 151, and since 0.40.1 Safari 27 and the iPhone apps on it, section 12). Through a proxy a `masque://` one, or a `socks5://` one that relays UDP; any other raises rather than going direct, which would publish the address the proxy was hiding |
 | `alt_svc` | `True` | move to HTTP/3 after an `Alt-Svc` header, as a browser does — racing the QUIC connection against a TCP one as Chrome races them, so a blocked UDP path costs the request nothing; a failed attempt is not retried for 5 minutes, doubling up to 24 hours. Needs an `http3` section. Behind a proxy it is taken only through a `masque://` one; behind any other — SOCKS5 included, as Chrome and Firefox there stay on TCP — the advertisement is left alone |
 | `resolve` | `None` | `{"example.com:443": "10.0.0.7"}` — curl's `--resolve`; SNI and `Host` keep the name. Not through a proxy |
 | `ip_version` | `None` | `"4"` or `"6"` — one address family |
@@ -806,22 +806,22 @@ partitions, and a Firefox profile sent a captcha's frame no cookies at all.
 
 ## 11. Profiles, devices and mobile
 
-366 profiles ship in the wheel. 56 of them are captured whole — by this
+416 profiles ship in the wheel. 61 of them are captured whole — by this
 project's own runs of `curlpro capture` or by the curl-impersonate signatures
 it imported, each with the hashes to prove it: 24 Chrome (118 to 153, 155 to 158),
 4 Edge, 10 Firefox (133, 135, 144, 155 to 161), Opera 139 and 141, 9 Safari (15.6.1 to 26.0.1, macOS and
 iOS), Tor 14, Yandex Browser 26.8 for Android and 26.10 for Windows, Brave 1.98
-and 1.100 for Windows, and two okhttp 5.5 (JVM and Conscrypt). 14 more are captured but for their HTTP/2 SETTINGS (Chrome 98 to
+and 1.100 for Windows, OkHttp 4.12 and 5.5 (JVM and Conscrypt), HTTPX 0.28.1, Go 1.27 net/http and JDK 21 HttpClient. 14 more are captured but for their HTTP/2 SETTINGS (Chrome 98 to
 116, Chrome 99 for Android, Edge 98 to 101, Safari 15.3 and 15.5): those
 signatures recorded no SETTINGS frame, and until 0.12 the profiles sent an
 empty one — a frame no browser sends; the values are now wreq-util's for each
 version, and the profile says so. 238 are transcribed from `0x676e67/wreq-util`
 (108 Chrome, 37 Edge, 39 Firefox, 22 Safari, 32 Opera) and 20 from `bogdanfinn/tls-client`
 (Brave 1.88, OkHttp 4.10 on Android 7 to 13, and the TLS of the Zalando, Nike,
-Mesh, Confirmed and MMS apps on Android and iOS), and 38 are derived here
-for the versions current on 2026-09-26, 2026-10-10, 2026-10-29, 2026-11-03, 2026-11-06, 2026-11-29 and 2026-12-08 that were not on the stand — see the
+Mesh, Confirmed and MMS apps on Android and iOS), and 83 are derived here
+for the versions current on 2026-09-26, 2026-10-10, 2026-10-29, 2026-11-03, 2026-11-06, 2026-11-29, 2026-12-08 and [2026-12-14](PROFILES-2026-12.md) that were not on the stand — see the
 next paragraphs, and prefer `list_profiles(measured=True)` when drawing a
-profile at random. Many share a TLS fingerprint: all of them together form 28
+profile at random. Many share a TLS fingerprint: all of them together form 31
 distinct JA4 values, because a transcribed or derived profile mostly replays a
 captured hello, so the count barely grows — the exceptions are Firefox 151,
 whose cipher list is corrected from Firefox's own source (below), and the
@@ -857,9 +857,7 @@ byte, which settles for one version what wreq-util claims for every Opera); and 
 hello, frames, header sets, resources and cache behaviour); and since 2026-11-29
 `chrome-158-macos` and `-linux` on the captured Chrome 158 (158.0.8127.88: 157's
 hello, frames, header sets, resources and cache behaviour), `chrome-159-windows`,
-`-macos` and `-android` on it (Chrome 159 went stable on 2026-11-24, and neither
-the stand's updater nor Google's enterprise installer gives it yet; Linux has no
-159), `edge-158-windows` on the same capture, and `opera-141-macos` (Opera 141
+`-macos`, `-android` and `-linux` on it (Linux 159 added on 2026-12-14), `edge-158-windows` on the same capture, and `opera-141-macos` (Opera 141
 was captured on Windows: Chrome 158's hello, frames, header sets, resources and
 cache to the byte); and since 2026-12-08, with no Mac or iPhone on the stand and
 every User-Agent a real string seen in traffic (useragents.io), `firefox-155-macos`
@@ -994,10 +992,10 @@ What each family carries, resolved through inheritance:
 
 | Family | Navigation set | Fetch set | HTTP/1.1 set | WebSocket | HTTP/3 |
 |---|---|---|---|---|---|
-| Chrome, Edge, Yandex, Brave | yes | measured | yes | yes | from 151: chrome-151-windows, chrome-152-windows, chrome-152-android, yandex-26.8-android captured, the rest on them |
+| Chrome, Edge, Opera, Yandex, Brave, Samsung, Vivaldi and Android WebView | yes | measured | yes | yes | from 151: chrome-151-windows, chrome-152-windows, chrome-152-android, yandex-26.8-android captured, the rest on them |
 | Firefox, Tor | yes | measured | yes | yes | no |
 | Safari, and the iOS apps on it | yes | **derived** | yes | no | Safari 27 and the iPhone apps on it (0.40.1; the QUIC hello derived, section 12) |
-| okhttp, and the Android apps on it | yes | none — a library has no fetch | no | no | no |
+| OkHttp, HTTPX, Go net/http, JDK HttpClient and the Android apps on OkHttp | yes | none — a library has no fetch | no | no | no |
 
 `curlpro.capabilities(name)` answers all of this for one profile without
 opening a session: the modes it carries, the protocols it can speak, its
@@ -1018,7 +1016,7 @@ marked: `capabilities()["derived_fetch"]` is true, and `audit()` raises
 `derived_fetch_set` whenever such a set is actually in use. Replace it with a
 capture the day a Mac or an iPhone is at hand.
 
-**Mobile.** `chrome-156-android` (derived), `chrome-152-android` and `yandex-26.8-android` carry a pool of 46
+**Mobile.** Chrome 152 through 160 for Android and `yandex-26.8-android` carry a pool of 46
 real phones — exact `ro.product.model` strings from Google's Play device
 catalogue, on plausible Android versions. `device="Pixel 8"` or
 `device="random"` picks one for the session. The model travels in the
@@ -1154,7 +1152,7 @@ HTTP/3 turns on the way a browser does — over TCP first, then QUIC after an
 `Alt-Svc` header — or at once with `http3=True`; `protocol="h3"` forces it for
 one request. The QUIC transport parameters, SETTINGS, the GREASE frame and the
 header order come from the profile's `http3` section, verified against
-`quic.browserleaks.com`. 51 profiles have the section (section 11): every
+`quic.browserleaks.com`. 75 profiles have the section (section 11): every
 Chromium build from 151, and since 0.40.1 Safari 27 — `safari-27-macos`,
 `safari-27.2-macos`, `safari-27-ios` and the iPhone apps on it.
 
@@ -1255,7 +1253,7 @@ refuses outright — and refuses on purpose: a silent fall back to TCP would
 publish the address the proxy was there to hide.
 
 Two things to know before pointing it at a provider. The profile needs an
-`http3` section, because the proxy is spoken to with it (51 profiles have one).
+`http3` section, because the proxy is spoken to with it (75 profiles have one).
 And a tunnel for QUIC has to be wider than what travels through it, so the
 sizes are Chrome's own: the connection to the proxy uses 1350-byte packets —
 Chrome's 1250 plus the hundred it adds for a session that carries proxy
@@ -1435,8 +1433,8 @@ what a server would see:
 | `client_hello` | the marshalled ClientHello as bytes; `len()` answers whether it fits one TCP segment |
 | `to_dict()`, `diff(other)`, `==` | everything as data; a field-by-field difference (extensions compared as sets, `ja3` and `client_hello` excluded; `http2_frames` included from 0.41) |
 
-The values are checked against 56 live captures in `reference/baselines`: JA4,
-JA3N and the Akamai string match the oracle on every one. The session's own
+All 416 profiles have curlPro traffic samples in `reference/baselines`.
+Validation compares JA4, JA3N and the Akamai string where available. The session's own
 options count — `force_http1` and `post_quantum=False` change the hello, and
 the fingerprint shows the hello that session sends.
 

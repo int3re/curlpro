@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // The trust_anchors extension (0xCA34), introduced in Chrome 152.

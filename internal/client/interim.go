@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	fhttptrace "github.com/bogdanfinn/fhttp/httptrace"
+	fhttptrace "github.com/curlpro/curlpro/third_party/fhttp/httptrace"
 )
 
 // Interim is an informational response that came before the final one: a 103

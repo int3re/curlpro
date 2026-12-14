@@ -56,7 +56,7 @@ curlpro.register_profile({
 
 ## Features
 
-- **366 profiles**: 56 captured whole (Chrome 118-153, 155-158, Edge, Firefox 133-161, Opera 139 and 141, Safari, Tor, Yandex Browser 26.8 for Android and 26.10 for Windows, Brave 1.98 and 1.100, okhttp 5.5), 14 captured but for their HTTP/2 SETTINGS, 238 transcribed from wreq-util, 20 from tls-client (Brave 1.88, OkHttp 4.10 on Android 7-13, the Zalando, Nike, Mesh, Confirmed and MMS apps' TLS) and 38 derived for the versions not yet on the stand (Chrome 154 and 159, Chrome 155 to 158 for macOS and Linux, Chrome 156 and 159 for Android, Edge 154, 156 and 158, Opera 136, and 139 and 141 for macOS, Firefox 155 to 161 for macOS, Safari 27 and 27.2, Yandex 26.10 for macOS, Linux and iPhone, Chrome, Firefox and Edge on the iPhone) — each marked, and `list_profiles(measured=True)` is the captured list;
+- **416 profiles** include 61 full captures and 14 captures with borrowed HTTP/2 SETTINGS. Another 258 are transcribed from wreq-util and tls-client and 83 are derived. Use `list_profiles(measured=True)` for full captures. [Latest 50 profiles and verification](docs/PROFILES-2026-12.md).
   mobile — Chrome and Yandex for Android, Safari for iOS.
 - **Every fingerprint layer at once** — TLS, HTTP/2, HTTP/3, HTTP/1.1 and WebSocket
   (table below).
@@ -192,7 +192,7 @@ The wheels on PyPI are built without the tag, so JA4H is present there.
 pip install curlpro
 ```
 
-Neither Go nor a compiler is needed: the native library and all 366 profiles are
+Neither Go nor a compiler is needed: the native library and all 416 profiles are
 already inside the wheel. Wheels are built for six platforms:
 
 | Platform | Wheel |
@@ -218,16 +218,16 @@ for installing without reaching the index:
 pip install curlpro-*-manylinux_2_28_x86_64.whl
 ```
 
-**Platforms outside the table** — Alpine and other musl distributions, Windows on
-ARM, older glibc or macOS — have no wheel. There the source archive is built by
-hand, and Go and a C compiler are required: `pip install` alone would leave the
-package without its native part, and the failure would come at the first call
-rather than at install time.
+The source archive includes the module-local libraries and offline Go
+dependencies. Building the native library requires Go 1.27 and a C compiler.
+The following example targets Linux with glibc.
 
 ```bash
 pip download curlpro --no-binary :all: --no-deps
 tar -xzf curlpro-*.tar.gz && cd curlpro-*/go
-CGO_ENABLED=1 go build -buildmode=c-shared -o ../curlpro/lib/libcurlpro.so ./lib
+mkdir -p ../curlpro/lib
+CGO_ENABLED=1 go build -mod=vendor -buildmode=c-shared -o ../curlpro/lib/libcurlpro.so ./lib
+cd .. && python -m pip install .
 ```
 
 `CGO_ENABLED=1` is not decoration: without it the build fails with "build
@@ -239,7 +239,8 @@ the cure.
 For development and for editing profiles:
 
 ```powershell
-.\build.ps1                                        # → dist/curlpro.dll
+.\build.ps1                                        # dist/curlpro.dll + dist/curlpro.exe
+.\build.ps1 -Check
 cd python; $env:PYTHONPATH='.'; python -m pytest tests
 ```
 
@@ -952,6 +953,14 @@ base = curlpro.Profile.from_file("profiles/chrome-152-windows.json")
 base.derive("chrome-153-windows",
             headers={"user_agent": "...Chrome/153.0.0.0..."}).register()
 ```
+
+### Profile validation
+
+`curlpro list` fails if a profile cannot be resolved or built.
+`curlpro validate -coverage-only` reports reference coverage offline.
+The default requires all selected references. Set `-min-coverage` to an explicit
+percentage for partial coverage. Only `-update` writes files. Use a separate
+`-baselines` directory for local measurements.
 
 ### A new browser in four commands
 

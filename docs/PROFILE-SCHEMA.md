@@ -274,6 +274,33 @@ is Chrome 146's and which carries headers and orders only.
 | `record_size_limit` | ext 28 (Firefox) |
 | `ja3`, `psk_ja3`, `ja3_extras` | the JA3 path — **for compatibility only**, and lossy (see FINGERPRINT-SPEC.md) |
 
+#### Numeric identifiers in `tls.client_hello_spec`
+
+Provide all three arrays shown below. The decoder accepts names and unsigned
+JSON integers in the same list and preserves their order and duplicates.
+For example, the following fragment illustrates the field syntax.
+
+```json
+{
+  "cipher_suites": [4865, "TLS_AES_256_GCM_SHA384"],
+  "compression_methods": [0],
+  "extensions": [
+    {"name": "supported_groups", "named_group_list": [4588, "x25519"]},
+    {"name": "supported_versions", "versions": ["TLS 1.3", 771]},
+    {"name": "signature_algorithms", "supported_signature_algorithms": [2308, 1027]},
+    {"name": "key_share", "client_shares": [{"group": 4588}, {"group": 29}]},
+    {"name": "compress_certificate", "algorithms": [2, "zlib"]}
+  ]
+}
+```
+
+`compression_methods`, `ec_point_format_list` and `ke_modes` use 8-bit values
+(0–255). Cipher suites, groups, versions, signature schemes and certificate
+compression algorithms use 16-bit values (0–65535). Numeric identifiers can
+represent entries missing from the name dictionary. Strings are looked up
+by name, so write `4865` without quotes. SSL 3.0 remains disabled in
+`supported_versions`. Extension names and protocol strings stay textual.
+
 ### `http1`
 
 | Field | Purpose |

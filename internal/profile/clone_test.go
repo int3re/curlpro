@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // uTLS writes into the extensions it is given: ApplyPreset replaces the GREASE

@@ -47,8 +47,8 @@ import (
 	"sync"
 	"time"
 
-	quic "github.com/refraction-networking/uquic"
-	utls "github.com/refraction-networking/utls"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 	"golang.org/x/net/dns/dnsmessage"
 )
 

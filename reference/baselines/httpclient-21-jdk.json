@@ -1,0 +1,13 @@
+{
+  "profile": "httpclient-21-jdk",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d3113h2_1d947a95fc68_7b6f6acd5d0a"
+  ],
+  "ja3n": [
+    "371ac5a116f80212927e3e84d4c0ab94"
+  ],
+  "akamai": "1:16384;2:0;3:0;4:16777216;5:16384;6:393216|33488897|0|a,m,p,s",
+  "recorded": "2026-12-14T18:07:12Z",
+  "user_agent": "Java-http-client/21.0.11"
+}

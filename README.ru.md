@@ -54,7 +54,7 @@ curlpro.register_profile({
 
 ## Что умеет
 
-- **366 профилей**: 56 сняты целиком (Chrome 118–153, 155–158, Edge, Firefox 133–161, Opera 139 и 141, Safari, Tor, Яндекс Браузер 26.8 для Android и 26.10 для Windows, Brave 1.98 и 1.100, okhttp 5.5), 14 сняты, кроме HTTP/2 SETTINGS, 238 транскрибированы из wreq-util, 20 из tls-client (Brave 1.88, OkHttp 4.10 на Android 7–13, TLS приложений Zalando, Nike, Mesh, Confirmed и MMS) и 38 выведены для версий, ещё не побывавших на стенде (Chrome 154 и 159, Chrome 155–158 для macOS и Linux, Chrome 156 и 159 для Android, Edge 154, 156 и 158, Opera 136, а также 139 и 141 для macOS, Firefox 155–161 для macOS, Safari 27 и 27.2, Яндекс 26.10 для macOS, Linux и iPhone, Chrome, Firefox и Edge на iPhone), — все помечены, и `list_profiles(measured=True)` даёт список снятых;
+- **416 профилей**. Полностью снят 61 профиль, ещё у 14 заимствованы только HTTP/2 SETTINGS. Для 258 профилей данные перенесены из wreq-util и tls-client, 83 выведены из других профилей. Фильтр `list_profiles(measured=True)` выбирает только полностью снятые. [Последние 50 профилей и методика проверки](docs/PROFILES-2026-12.md).
   мобильные — Chrome и Яндекс для Android, Safari для iOS.
 - **Все слои отпечатка сразу** — TLS, HTTP/2, HTTP/3, HTTP/1.1 и WebSocket
   (таблица ниже).
@@ -188,7 +188,7 @@ go build -tags nofoxio -buildmode=c-shared -o dist/libcurlpro.so ./lib
 pip install curlpro
 ```
 
-Ни Go, ни компилятора не нужно: нативная библиотека и все 366 профилей уже
+Ни Go, ни компилятора не нужно: нативная библиотека и все 416 профилей уже
 внутри колеса. Готовые колёса собраны для шести платформ:
 
 | Платформа | Колесо |
@@ -214,15 +214,16 @@ thread-local памяти по модели, которую загрузчик m
 pip install curlpro-*-manylinux_2_28_x86_64.whl
 ```
 
-**Платформы вне таблицы** — Alpine и другой musl, Windows на ARM, старые glibc
-или macOS — колеса не имеют. Там исходный архив собирается руками, и тогда Go
-и компилятор C нужны: один `pip install` оставил бы пакет без нативной части,
-и падение случилось бы не при установке, а при первом обращении.
+Для ручной сборки нативной библиотеки из исходного архива нужны Go 1.27
+и компилятор C. Архив содержит локальные версии протокольных библиотек
+и зависимости для автономной сборки. Пример для Linux с glibc.
 
 ```bash
 pip download curlpro --no-binary :all: --no-deps
 tar -xzf curlpro-*.tar.gz && cd curlpro-*/go
-CGO_ENABLED=1 go build -buildmode=c-shared -o ../curlpro/lib/libcurlpro.so ./lib
+mkdir -p ../curlpro/lib
+CGO_ENABLED=1 go build -mod=vendor -buildmode=c-shared -o ../curlpro/lib/libcurlpro.so ./lib
+cd .. && python -m pip install .
 ```
 
 `CGO_ENABLED=1` здесь не для красоты: без него сборка падает с «build
@@ -233,7 +234,8 @@ constraints exclude all Go files», и по этой фразе причину �
 Для разработки и для правки профилей:
 
 ```powershell
-.\build.ps1                                        # → dist/curlpro.dll
+.\build.ps1                                        # dist/curlpro.dll + dist/curlpro.exe
+.\build.ps1 -Check
 cd python; $env:PYTHONPATH='.'; python -m pytest tests
 ```
 
@@ -934,6 +936,14 @@ base = curlpro.Profile.from_file("profiles/chrome-152-windows.json")
 base.derive("chrome-153-windows",
             headers={"user_agent": "...Chrome/153.0.0.0..."}).register()
 ```
+
+### Проверка профилей
+
+`curlpro list` возвращает ошибку, если профиль не удалось разрешить или собрать.
+`curlpro validate -coverage-only` показывает долю профилей с эталонами без сетевых
+запросов. По умолчанию требуются все эталоны. Для частичной проверки укажите
+минимальный процент через `-min-coverage`. Только `-update` записывает файлы.
+Для локальных измерений используйте отдельный каталог `-baselines`.
 
 ### Новый браузер за четыре команды
 

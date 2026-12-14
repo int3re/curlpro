@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	quic "github.com/refraction-networking/uquic"
-	uhttp3 "github.com/refraction-networking/uquic/http3"
-	utls "github.com/refraction-networking/utls"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
+	uhttp3 "github.com/curlpro/curlpro/third_party/uquic/http3"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // The Glasso ticket's fifth round (0.37).

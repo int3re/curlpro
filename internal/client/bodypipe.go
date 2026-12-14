@@ -6,7 +6,7 @@ import (
 	"io"
 	"sync"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // BodyPipe is a request body the caller writes while the request is in

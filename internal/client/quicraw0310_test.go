@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 
 	"github.com/curlpro/curlpro/internal/profile"
 )

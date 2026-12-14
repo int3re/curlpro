@@ -34,6 +34,22 @@ jobs:
       - name: go vet
         run: go vet ./internal/... ./cmd/...
 
+      - name: test CLI and public Go package
+        run: go test ./cmd/... .
+
+      - name: use the Go package from another module
+        env:
+          GOWORK: "off"
+          CGO_ENABLED: "0"
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir consumer && cd consumer
+          go mod init example.org/consumer
+          go mod edit -replace="github.com/curlpro/curlpro=$GITHUB_WORKSPACE"
+          go mod edit -require=github.com/curlpro/curlpro@v0.0.0
+          cp "$GITHUB_WORKSPACE/bindings/go/consumer.go" .
+          go run -mod=mod . "$GITHUB_WORKSPACE/profiles"
+
       # A narrow rule set on purpose: errors, not style. F catches an undefined
       # name and a dead import, B catches the bugbear class, E9 catches what
       # will not even run. Style rules would add hundreds of findings and no
@@ -125,13 +141,21 @@ jobs:
       # A separate goal: build the native library. Without it a breakage in
       # internal/h3 or internal/client would only surface at wheel time.
       - name: build c-shared
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           ext=so
-          [ "$RUNNER_OS" = "Windows" ] && ext=dll
           [ "$RUNNER_OS" = "macOS" ] && ext=dylib
           CGO_ENABLED=1 go build -buildmode=c-shared -o "dist/libcurlpro.$ext" ./lib
           ls -la dist/
+
+      - name: build and verify the Windows library and CLI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\build.ps1
+          .\build.ps1 -Check
+          .\dist\curlpro.exe list
 
   # The main Python run: the local stands only, and therefore deterministic.
   # The floor is the 3.9 declared in pyproject — a floor nothing checks is a
@@ -223,6 +247,40 @@ jobs:
         env:
           CURLPRO_LIBRARY: ${{ github.workspace }}/dist/libcurlpro.so
         run: python scripts/ft-scaling.py
+
+  # This stand uses its own loopback DNS, CA and QUIC listener. Keep it
+  # independent of the optional public network checks below.
+  http3:
+    name: HTTP/3 on loopback (9 Python tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14t"
+
+      - name: build native library
+        run: CGO_ENABLED=1 go build -buildmode=c-shared -o dist/libcurlpro.so ./lib
+
+      - name: install test dependencies
+        run: python -m pip install pytest pytest-asyncio
+
+      # The Go runner checks the pytest count and rejects skips. Also fail
+      # if the Go test itself disappears or no longer matches the filter.
+      - name: run all nine HTTP/3 cases
+        shell: bash
+        env:
+          PYTHON_GIL: "0"
+          CURLPRO_LIBRARY: ${{ github.workspace }}/dist/libcurlpro.so
+        run: |
+          set -o pipefail
+          go test -race -count=1 -tags pythonh3 -v -run '^TestPythonHTTP3$' ./internal/client | tee "$RUNNER_TEMP/http3.log"
+          grep -q '^--- PASS: TestPythonHTTP3 ' "$RUNNER_TEMP/http3.log"
 
   # Tests against someone else's services, kept apart on purpose. They check
   # real-world behaviour that no local stand reproduces — an oracle's verdict on

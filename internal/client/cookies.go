@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
-	"github.com/bogdanfinn/fhttp/cookiejar"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
+	"github.com/curlpro/curlpro/third_party/fhttp/cookiejar"
 
 	"github.com/curlpro/curlpro/internal/profile"
 )

@@ -7,33 +7,13 @@ network features, not the fingerprint. The tests skip without internet access.
 from __future__ import annotations
 
 import asyncio
-import socket
 import time
-from pathlib import Path
 
 import pytest
 
 import curlpro
 
-REPO = Path(__file__).resolve().parents[2]
-
-
-def _online() -> bool:
-    try:
-        with socket.create_connection(("httpbin.org", 443), timeout=5):
-            return True
-    except OSError:
-        return False
-
-
-# Goes to the internet: the network marker keeps these out of the main
-# run, so an outage of someone else's service does not read as a bug here.
-pytestmark = [pytest.mark.network, pytest.mark.skipif(not _online(), reason="no access to httpbin.org")]
-
-
-@pytest.fixture(scope="session", autouse=True)
-def _profiles():
-    curlpro.load_profiles(REPO / "profiles")
+pytestmark = [pytest.mark.network, pytest.mark.usefixtures("httpbin")]
 
 
 def test_http2_negotiated():

@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"slices"
 
-	"github.com/refraction-networking/uquic/quicvarint"
+	"github.com/curlpro/curlpro/third_party/uquic/quicvarint"
 )
 
 // Fingerprint sets the observable traits of the HTTP/3 layer.

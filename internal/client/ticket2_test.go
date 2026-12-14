@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	quic "github.com/refraction-networking/uquic"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
 	"golang.org/x/net/http2"
 
 	"github.com/curlpro/curlpro/internal/h3"

@@ -5,7 +5,7 @@ import (
 	// [uQUIC] use utls instead of crypto/tls for API compatibility
 	"errors"
 	"fmt"
-	tls "github.com/refraction-networking/utls"
+	tls "github.com/curlpro/curlpro/third_party/utls"
 	"io"
 	"log/slog"
 	"net"
@@ -18,7 +18,7 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
-	"github.com/refraction-networking/uquic"
+	"github.com/curlpro/curlpro/third_party/uquic"
 )
 
 // Settings are HTTP/3 settings that apply to the underlying connection.

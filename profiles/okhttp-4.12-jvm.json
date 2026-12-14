@@ -1,0 +1,65 @@
+{
+  "name": "okhttp-4.12-jvm",
+  "tls": {
+    "raw_client_hello": "FgMDAZwBAAGYAwOK1Ozy1exD0kHIWoVTsGc6nvBgMC0JaqJ9p2kvMRr5YiD7ibl5vIcpxrlt/XFEE1sQClyBpHs3LPJuds9fqhM/cAAWEwITARMDwCzAK8ypwDDMqMAvwBTAEwEAATkAAAAUABIAAA9wcm9iZS5sb2NhbGhvc3QABQAFAQAAAAAACgAWABQAHQAXABgAGQAeAQABAQECAQMBBAALAAIBAAAQAA4ADAJoMghodHRwLzEuMQARAAkABwIABAAAAAAAFwAAACMAAAANACAAHgQDBQMGAwgHCAgIBAgFCAYICQgKCAsEAQUBBgEEAgArAAUEAwQDAwAtAAIBAQAyACYAJAQDBQMGAwgHCAgIBAgFCAYICQgKCAsEAQUBBgEEAgIDAgECAgAzAGsAaQAdACCbCaegeZuoMWcq0z5mBUJe41cMz07NqUa7Ir/wYEZ5LgAXAEEEbR4XUMHWlztXD2OLQoPdbz9ohy2GNcUCfWN6mWy8DJ2k2utzNl8EJ1/1LRstudm5yaZMik4EtejFQAQVCYMeav8BAAEA",
+    "signature_algorithms": [
+      1027,
+      1283,
+      1539,
+      2055,
+      2056,
+      2052,
+      2053,
+      2054,
+      2057,
+      2058,
+      2059,
+      1025,
+      1281,
+      1537,
+      1026
+    ],
+    "permute_extensions": false
+  },
+  "http1": {},
+  "http2": {
+    "settings": [
+      {
+        "id": 4,
+        "value": 16777216
+      }
+    ],
+    "connection_window_update": 16711681,
+    "pseudo_order": [
+      ":method",
+      ":path",
+      ":authority",
+      ":scheme"
+    ],
+    "stream_weight": 0,
+    "first_stream_id": 3
+  },
+  "http3": {},
+  "quic": {},
+  "headers": {
+    "user_agent": "okhttp/4.12.0",
+    "order": [
+      {
+        "key": "accept-encoding",
+        "value": "gzip"
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      }
+    ]
+  },
+  "websocket": {},
+  "client_hints": {},
+  "fetch": {},
+  "resources": {}
+}

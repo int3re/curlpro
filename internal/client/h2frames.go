@@ -3,7 +3,7 @@ package client
 import (
 	"fmt"
 
-	"github.com/bogdanfinn/fhttp/http2"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2"
 
 	"github.com/curlpro/curlpro/internal/fingerprint"
 )

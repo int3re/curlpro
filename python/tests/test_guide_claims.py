@@ -32,7 +32,7 @@ def _profiles():
 
 def test_the_profile_count_and_families():
     names = NAMES
-    assert len(names) == 366
+    assert len(names) == 416
     assert set(names) <= set(curlpro.list_profiles())
     # By the resolved profile, not the file: a captured delta inherits nothing
     # from a base whose mark covers a part it brings itself (source.covers).
@@ -54,13 +54,17 @@ def test_the_profile_count_and_families():
         return out
 
     assert families("captured") == {"chrome": 24, "edge": 4, "firefox": 10, "opera": 2, "safari": 9,
-                                    "tor": 1, "yandex": 2, "brave": 2, "okhttp": 2}
+                                    "tor": 1, "yandex": 2, "brave": 2, "okhttp": 4,
+                                    "httpx": 1, "nethttp": 1, "httpclient": 1}
     assert families("settings") == {"chrome": 9, "edge": 3, "safari": 2}
     assert families("transcribed") == {"chrome": 108, "edge": 37, "firefox": 39, "safari": 22, "opera": 32,
                                        "brave": 1, "okhttp": 7, "zalando": 2, "nike": 2, "mesh": 4,
                                        "confirmed": 3, "mms": 1}
-    assert families("derived") == {"chrome": 15, "edge": 3, "opera": 4, "safari": 3, "yandex": 3,
-                                   "firefox": 7, "crios": 1, "fxios": 1, "edgios": 1}
+    assert families("derived") == {
+        "chrome": 24, "edge": 4, "opera": 5, "safari": 4, "yandex": 4, "firefox": 22,
+        "crios": 1, "fxios": 1, "edgios": 1, "brave": 4, "vivaldi": 4, "okhttp": 3,
+        "samsung": 2, "webview": 2, "wkwebview": 2,
+    }
     # The transcriptions by source: wreq-util's replay a captured twin;
     # tls-client's carry its hello field for field (Brave 1.88 aside).
     by_source: dict[str, int] = {}
@@ -68,11 +72,11 @@ def test_the_profile_count_and_families():
         src = curlpro.capabilities(n)["source"]["from"]
         by_source[src] = by_source.get(src, 0) + 1
     assert by_source == {"github.com/0x676e67/wreq-util": 238, "github.com/bogdanfinn/tls-client": 20}
-    assert "366 profiles" in TEXT and "56 of them are captured whole" in TEXT and "24 Chrome" in TEXT
+    assert "416 profiles" in TEXT and "61 of them are captured whole" in TEXT and "24 Chrome" in TEXT
     assert "14 more are captured but for their HTTP/2 SETTINGS" in TEXT
     assert "238 are transcribed" in TEXT and "20 from `bogdanfinn/tls-client`" in TEXT
-    assert "38 are derived" in TEXT
-    assert "238" in LLMS and "366" in LLMS and "20 from `bogdanfinn/tls-client`" in LLMS
+    assert "83 are derived" in TEXT
+    assert "238" in LLMS and "416" in LLMS and "20 from `bogdanfinn/tls-client`" in LLMS
 
 
 def test_the_number_of_distinct_ja4_values():
@@ -106,8 +110,8 @@ def test_the_number_of_distinct_ja4_values():
             assert root(n) in pre_kyber, f"{n} showed the padding variant {ja4}"
             ja4 = flip[ja4]
         groups.setdefault(ja4, []).append(n)
-    assert len(groups) == 28, "\n".join(f"{k}: {v}" for k, v in sorted(groups.items()))
-    assert "28 distinct JA4" in TEXT and "28 distinct JA4" in LLMS
+    assert len(groups) == 31, "\n".join(f"{k}: {v}" for k, v in sorted(groups.items()))
+    assert "31 distinct JA4" in TEXT and "31 distinct JA4" in LLMS
 
 
 def test_which_profiles_have_http3_and_fetch_sets():
@@ -120,17 +124,17 @@ def test_which_profiles_have_http3_and_fetch_sets():
     for n in ("firefox-155-windows", "safari-26.0-macos"):
         with pytest.raises(curlpro.CurlProError):
             curlpro.Session(n, http3=True)
-    def on_okhttp(name: str) -> bool:
+    def on_http_library(name: str) -> bool:
         while name:
-            if name.startswith("okhttp-"):
+            if name.startswith(("okhttp-", "httpx-", "nethttp-", "httpclient-")):
                 return True
             name = curlpro.get_profile(name).based_on
         return False
 
     for n in NAMES:
-        # Every browser profile has a fetch set; okhttp, a library, has none,
+        # Every browser profile has a fetch set; HTTP libraries have none,
         # nor do the Android apps transcribed on it.
-        has_fetch = not on_okhttp(n)
+        has_fetch = not on_http_library(n)
         if has_fetch:
             curlpro.Session(n, mode="fetch").close()
         else:
@@ -139,13 +143,13 @@ def test_which_profiles_have_http3_and_fetch_sets():
     for n in sorted(with_h3):
         assert n in GUIDE and n in LLMS
     count = sum("h3" in curlpro.capabilities(n)["protocols"] for n in NAMES)
-    assert count == 51
-    assert "51 have one" in GUIDE and "51 profiles have the section" in GUIDE and "51 profiles with one" in LLMS
+    assert count == 75
+    assert "75 have one" in GUIDE and "75 profiles have the section" in GUIDE and "75 profiles with one" in LLMS
 
 
 def test_the_device_pool_size():
     import json
-    for n in ("chrome-152-android", "yandex-26.8-android"):
+    for n in [f"chrome-{v}-android" for v in range(152, 161)] + ["yandex-26.8-android"]:
         p = json.loads((REPO / "profiles" / f"{n}.json").read_text(encoding="utf-8"))
         assert len(p["devices"]) == 46
     assert "46 real phones" in TEXT

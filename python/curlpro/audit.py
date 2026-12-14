@@ -66,7 +66,7 @@ _VERSION_IN_NAME = re.compile(r"^([a-z]+)-(\d+)")
 #: worse than no check. Safari carries no such token at all.
 _ENGINE_VERSION = {
     "chrome": re.compile(r"Chrome/(\d+)"),
-    "edge": re.compile(r"Edg/(\d+)"),
+    "edge": re.compile(r"EdgA?/(\d+)"),
     "firefox": re.compile(r"Firefox/(\d+)"),
     # The iPhone apps on WebKit, named for their own token.
     "crios": re.compile(r"CriOS/(\d+)"),
@@ -181,7 +181,7 @@ def _check_user_agent_version(profile: str, ua: str) -> list[Finding]:
 #: Edge string carries "Chrome/" as well, and a Yandex one carries both, so the
 #: more specific token has to be tried first.
 _UA_FAMILY = (
-    ("edge", re.compile(r"Edg/")),
+    ("edge", re.compile(r"EdgA?/")),
     ("yandex", re.compile(r"YaBrowser/")),
     ("firefox", re.compile(r"Firefox/")),
     ("chrome", re.compile(r"Chrome/")),

@@ -7,11 +7,16 @@ on:
   schedule:
     - cron: "17 4 * * 1" # weekly, Monday
   workflow_dispatch:
+  pull_request:
   push:
     paths:
       - "profiles/**"
       - "internal/profile/**"
       - "internal/client/**"
+      - "cmd/curlpro/**"
+      - "reference/baselines/**"
+      - "third_party/**"
+      - ".github/workflows/validate-profiles.yml"
 
 jobs:
   validate:
@@ -28,19 +33,20 @@ jobs:
       - name: build every profile
         run: go run ./cmd/curlpro list
 
+      - name: report baseline coverage
+        run: |
+          status=0
+          go run ./cmd/curlpro validate -coverage-only | tee coverage.log || status=$?
+          grep '^baseline coverage:' coverage.log >> "$GITHUB_STEP_SUMMARY" || exit 1
+          exit "$status"
+        shell: bash
+
       # The external oracle breaks down under a burst, hence the pause between
       # profiles and the modest schedule.
       - name: compare the fingerprints
+        if: github.event_name != 'pull_request'
         run: |
           go run ./cmd/curlpro validate \
             -oracle https://tls.browserleaks.com/json \
             -baselines reference/baselines \
             -pause 2s
-
-      - name: show the divergences
-        if: failure()
-        run: |
-          echo "A fingerprint diverged from its reference."
-          echo "If the change is expected (a profile or a service moved on),"
-          echo "refresh the reference: curlpro validate -update"
-          git diff --stat reference/baselines || true

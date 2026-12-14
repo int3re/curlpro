@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // A custom trust root, client certificates and the proxy from the environment.

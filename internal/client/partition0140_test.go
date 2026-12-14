@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // The -chips run's Set-Cookie headers (cmd/hcapture/cachechips.go).

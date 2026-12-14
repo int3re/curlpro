@@ -46,10 +46,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	quic "github.com/curlpro/curlpro/third_party/uquic"
+	"github.com/curlpro/curlpro/third_party/uquic/quicvarint"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 	"github.com/quic-go/qpack"
-	quic "github.com/refraction-networking/uquic"
-	"github.com/refraction-networking/uquic/quicvarint"
-	utls "github.com/refraction-networking/utls"
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/hpack"
 

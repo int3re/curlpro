@@ -2,23 +2,15 @@
 
 from __future__ import annotations
 
-import re
-
 import asyncio
-from pathlib import Path
+import re
+import time
 
 import curlpro
 import pytest
 from curlpro.session import _protocol
 
 from rawserver import RawHeaderServer
-
-REPO = Path(__file__).resolve().parents[2]
-
-
-@pytest.fixture(scope="session", autouse=True)
-def _profiles():
-    curlpro.load_profiles(REPO / "profiles")
 
 
 @pytest.fixture
@@ -108,46 +100,48 @@ def test_disabled_headers_do_not_leak_into_the_next_request(server):
 
 # --- against a live server ----------------------------------------------------
 #
-# The local stand can do neither h2 nor QUIC at the same time, so the Alt-Svc
-# upgrade and the forcing to h3 are checked against cloudflare-quic.com.
-
-def _h3_reachable() -> bool:
-    import socket
-    try:
-        with socket.create_connection(("cloudflare-quic.com", 443), timeout=5):
-            return True
-    except OSError:
-        return False
-
+# The same protocol switches are covered on loopback by
+# internal/client/protocol_switch_test.go when the public service is unreachable.
 
 LIVE = "https://cloudflare-quic.com/"
-# The network marker and the offline skip together: the rest of this file
-# runs against the local stand and stays in the main run.
-online = pytest.mark.network(
-    pytest.mark.skipif(not _h3_reachable(), reason="no access to cloudflare-quic.com"))
 
 
-@online
-def test_forced_protocol_beats_alt_svc():
+@pytest.fixture(scope="module")
+def live_quic(require_quic, http3_target):
+    url, options = http3_target(LIVE)
+    if url == LIVE:
+        require_quic(url)
+    return url, options
+
+
+@pytest.mark.network
+def test_forced_protocol_beats_alt_svc(live_quic):
     """The site advertised h3 and the client upgraded — but a request may stay on h2.
 
-    dns="off": the site also publishes an HTTPS record with ECH, and with it the
-    session stays on TCP (the next test); without records Alt-Svc alone leads.
+    Disable DNS HTTPS records to isolate the upgrade advertised via Alt-Svc.
     """
-    with curlpro.Session("chrome-151-windows", dns="off") as s:
-        assert s.get(LIVE).proto == "HTTP/2.0"
-        # The QUIC connection races TCP as Chrome's does, and the HTTP/2 one is
-        # already open, so the next request may still go over it; the QUIC
-        # connection comes up beside it and carries the ones after.
-        protos = [s.get(LIVE).proto for _ in range(3)]
+    url, options = live_quic
+    with curlpro.Session("chrome-151-windows", **dict(options, dns="off")) as s:
+        first = s.get(url)
+        assert first.proto == "HTTP/2.0"
+        assert "h3=" in (first.header("alt-svc") or "")
+        # The first follow-up starts QUIC in the background. Three immediate
+        # responses can all arrive on the existing h2 connection before it opens.
+        protos = []
+        for delay in (0, 0.25, 0.75):
+            if delay:
+                time.sleep(delay)
+            protos.append(s.get(url).proto)
+            if protos[-1] == "HTTP/3.0":
+                break
         assert "HTTP/3.0" in protos, f"no request went over QUIC after Alt-Svc: {protos}"
-        assert s.get(LIVE, protocol="h2").proto == "HTTP/2.0"
-        assert s.get(LIVE, protocol=1.1).proto == "HTTP/1.1"
-        assert s.get(LIVE, protocol=3).proto == "HTTP/3.0"
+        assert s.get(url, protocol="h2").proto == "HTTP/2.0"
+        assert s.get(url, protocol=1.1).proto == "HTTP/1.1"
+        assert s.get(url, protocol=3).proto == "HTTP/3.0"
 
 
-@online
-def test_an_ech_origin_takes_http3_with_ech():
+@pytest.mark.network
+def test_an_ech_origin_takes_http3_with_ech(live_quic, http3_target):
     """cloudflare-quic.com publishes alpn=h3 and an ECH configuration in its
     HTTPS record. Since 0.19 the record's QUIC connection carries ECH, as
     Chrome's does, raced against TCP; where the network drops ECH (Russia's
@@ -155,21 +149,24 @@ def test_an_ech_origin_takes_http3_with_ech():
     cannot tell the networks apart, so which protocol carries a request may
     differ — but every request must arrive, and HTTP/3 asked for outright
     arrives over HTTP/3."""
-    with curlpro.Session("chrome-151-windows") as s:
-        protos = [s.get(LIVE).proto for _ in range(3)]
+    url, options = http3_target(LIVE, ech=True)
+    with curlpro.Session("chrome-151-windows", **options) as s:
+        protos = [s.get(url).proto for _ in range(3)]
         assert set(protos) <= {"HTTP/2.0", "HTTP/3.0"}, protos
-        assert s.get(LIVE, protocol="h3").proto == "HTTP/3.0", "an explicit protocol still wins"
+        assert s.get(url, protocol="h3").proto == "HTTP/3.0", "an explicit protocol still wins"
 
 
-@online
-def test_h3_without_waiting_for_alt_svc():
+@pytest.mark.network
+def test_h3_without_waiting_for_alt_svc(live_quic):
     """The instruction works on the very first request, before any Alt-Svc."""
-    with curlpro.Session("chrome-151-windows") as s:
-        assert s.get(LIVE, protocol="h3").proto == "HTTP/3.0"
+    url, options = live_quic
+    with curlpro.Session("chrome-151-windows", **options) as s:
+        assert s.get(url, protocol="h3").proto == "HTTP/3.0"
 
 
-@online
-def test_request_can_step_back_from_session_http3():
-    with curlpro.Session("chrome-151-windows", http3=True) as s:
-        assert s.get(LIVE, protocol="http1").proto == "HTTP/1.1"
-        assert s.get(LIVE).proto == "HTTP/3.0"
+@pytest.mark.network
+def test_request_can_step_back_from_session_http3(live_quic):
+    url, options = live_quic
+    with curlpro.Session("chrome-151-windows", http3=True, **options) as s:
+        assert s.get(url, protocol="http1").proto == "HTTP/1.1"
+        assert s.get(url).proto == "HTTP/3.0"

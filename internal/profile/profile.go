@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"math"
 	"math/big"
 	"path"
@@ -602,7 +603,7 @@ func (h HTTP3Spec) Datagrams() bool {
 //   - RawClientHello: bytes from a live capture, the most accurate;
 //   - Extensions: a declarative description in our schema (see build.go),
 //     used by the curl-impersonate corpus import;
-//   - ClientHelloSpec: uTLS native JSON, which accepts string names only.
+//   - ClientHelloSpec: uTLS native JSON with names or numeric TLS identifiers.
 //
 // The remaining fields are overrides applied to the built spec; they are what
 // makes describing a new browser version as a delta possible.
@@ -1054,32 +1055,22 @@ func parseProfile(data []byte) (*Profile, error) {
 	return &p, nil
 }
 
-// registerChecked adds profiles, resolves each of them, and puts the registry
-// back as it was if any fails.
+// Validate a private candidate and publish it once. Serialize writers so a
+// concurrent Register or Unregister cannot be overwritten by a stale snapshot.
+// Parsed profiles are immutable. Only the name index needs copying.
 func (r *Registry) registerChecked(batch []*Profile) error {
 	r.mu.Lock()
-	previous := make(map[string]*Profile, len(batch))
+	defer r.mu.Unlock()
+	next := &Registry{raw: maps.Clone(r.raw)}
 	for _, p := range batch {
-		if _, seen := previous[p.Name]; !seen {
-			previous[p.Name] = r.raw[p.Name]
-		}
-		r.raw[p.Name] = p
+		next.raw[p.Name] = p
 	}
-	r.mu.Unlock()
 	for _, p := range batch {
-		if _, err := r.Resolve(p.Name); err != nil && !r.awaitsParent(p.Name) {
-			r.mu.Lock()
-			for name, old := range previous {
-				if old == nil {
-					delete(r.raw, name)
-				} else {
-					r.raw[name] = old
-				}
-			}
-			r.mu.Unlock()
+		if _, err := next.Resolve(p.Name); err != nil && !next.awaitsParent(p.Name) {
 			return err
 		}
 	}
+	r.raw = next.raw
 	return nil
 }
 

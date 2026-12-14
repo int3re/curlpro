@@ -73,8 +73,7 @@ Added on 2026-11-29:
 - Chrome 159 went stable on 2026-11-24 (chromiumdash, Stable: 159.0.8154.33
   and .34 for Windows and Mac, .33 for Android; Linux still 158.0.8127.88).
   Neither the updater nor the enterprise installer (dated 2026-11-23) gives
-  it yet, so 159 stands on the captured chrome-158-windows. No chrome-159-linux:
-  Linux has no 159.
+  it yet, so 159 stands on the captured chrome-158-windows. Linux 159 followed in December.
 - Edge 158.0.4370.45 is the stable release of 2026-11-27 (edgeupdates), on
   Chromium 158: it stands on the captured chrome-158-windows.
 - Opera 141.0.6089.33 (2026-11-27, Chromium 158.0.8127.37) is captured on
@@ -113,6 +112,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES = ROOT / "profiles"
 sys.path.insert(0, str(ROOT / "scripts"))
+from chrome_releases import ANDROID_RELEASES  # noqa: E402
 from chromium_brands import sec_ch_ua  # noqa: E402
 
 DATE = "2026-09-26"
@@ -418,6 +418,129 @@ PLAN = [
 ]
 
 
+# Release evidence is kept next to each preset. Inheriting the transport is
+# an approximation even where the upstream release specifies the UA exactly.
+DATE_1214 = "2026-12-14"
+CHROME_RELEASES = "https://chromereleases.googleblog.com/2026/"
+
+
+def derive(name: str, base: str, ua: str, url: str, evidence: str,
+           brands: str | None = None, **extra) -> None:
+    note = (f"{evidence} Transport and unmeasured behaviour inherited from {base}. "
+            "No original client capture for this preset.")
+    PLAN.append((name, base, ua, brands, url, note, DATE_1214, extra))
+
+
+def firefox(major: int, os: str, esr: bool = False) -> None:
+    release = "153.9.0" if esr else f"{major}.0"
+    slug = "android/" if os == "android" else ""
+    platform = {"windows": WIN, "macos": "Macintosh; Intel Mac OS X 10.15",
+                "linux": LINUX, "android": "Android 16; Mobile"}[os]
+    trail = f"{major}.0" if slug else "20100101"
+    ua = f"Mozilla/5.0 ({platform}; rv:{major}.0) Gecko/{trail} Firefox/{major}.0"
+    # 155 is the nearest captured Firefox after the 153 ESR branch point.
+    parent = 155 if esr else min(major, 161)
+    label = "153-esr" if esr else str(major)
+    derive(f"firefox-{label}-{os}", f"firefox-{parent}-windows", ua,
+           f"https://www.firefox.com/en-US/firefox/{slug}{release}/releasenotes/",
+           f"Firefox {release}. Platform and version follow MDN's Firefox UA reference.")
+
+
+def mobile_chrome(major: int) -> None:
+    build, page = ANDROID_RELEASES[major]
+    channel = "Early Stable" if major == 160 else "Stable"
+    derive(f"chrome-{major}-android", f"chrome-{min(major, 158)}-windows", android_ua(major),
+           CHROME_RELEASES + page, f"Chrome for Android {build} ({channel}), reduced mobile UA.",
+           sec_ch_ua(major, "Google Chrome", major))
+
+
+# P0
+derive("chrome-159-linux", "chrome-158-windows", chrome_ua(LINUX, 159),
+       CHROME_RELEASES + "12/stable-channel-update-for-desktop_01009249016.html",
+       "Chrome 159.0.8154.58 for Linux.", sec_ch_ua(159, "Google Chrome", 159))
+for os_name, platform in (("windows", WIN), ("macos", MAC)):
+    derive(f"chrome-160-{os_name}", "chrome-158-windows", chrome_ua(platform, 160),
+           CHROME_RELEASES + "12/", "Chrome 160.0.8195.19/.20 Early Stable.",
+           sec_ch_ua(160, "Google Chrome", 160))
+mobile_chrome(160)
+for system in ("windows", "macos", "linux", "android"):
+    firefox(162, system)
+derive("yandex-26.11-windows", "yandex-26.10-windows",
+       chrome_ua(WIN, 152).replace(" Safari/", " YaBrowser/26.11.0.0 Safari/"),
+       "https://everyversion.net/yandex-browser/yandex-browser-old-versions.html",
+       "Installed build 26.11.2.1267. Assumes the previous Chromium 152 engine and brand layout.",
+       '"Chromium";v="152", "Not?A_Brand";v="24", "YaBrowser";v="26.11", "Yowser";v="2.5"')
+
+# P1
+for version in sorted(ANDROID_RELEASES.keys() - {160}):
+    mobile_chrome(version)
+for version in range(158, 162):
+    firefox(version, "android")
+derive("edge-158-android", "chrome-158-windows", android_ua(158) + " EdgA/158.0.4370.61",
+       "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnote-mobile-stable-channel",
+       "Edge Mobile Stable 158.0.4370.61. Assumes matching Chromium major and EdgA token.",
+       sec_ch_ua(158, "Microsoft Edge", 158))
+derive("opera-100-android", "chrome-149-windows", android_ua(149) + " OPR/100.0.0.0",
+       "https://blogs.opera.com/mobile/2026/07/opera-for-android-just-turned-100/",
+       "Opera 100 on Chromium 149. Only major versions are represented.", sec_ch_ua(149, "Opera", 100))
+
+IPAD = "Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+IPHONE = IPAD.replace("iPad; CPU OS", "iPhone; CPU iPhone OS")
+derive("safari-27-ipados", "safari-27-ios", IPAD + " Version/27.0 Mobile/15E148 Safari/604.1",
+       "https://developer.apple.com/documentation/safari-release-notes/safari-27-release-notes",
+       "iPad mobile view. Assumes the frozen OS token of safari-26.2-ipados.")
+for version, api, parent in (("4.12", 14, "4.12"), ("5.0", 15, "5.5"), ("5.5", 16, "5.5")):
+    derive(f"okhttp-{version}-android{api}", f"okhttp-{parent}-conscrypt", f"okhttp/{version}.0",
+           f"https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/{version}.0/",
+           f"OkHttp {version}.0 on Android {api} is a compatibility scenario. "
+           "The JVM Conscrypt provider approximates Android TLS. The OS version is a test assumption.")
+
+
+# Additional mobile engines
+for form in ("android", "tablet"):
+    ua = android_ua(143).replace("Chrome/", "SamsungBrowser/30.0 Chrome/")
+    if form == "tablet":
+        ua = ua.replace(" Mobile", "")
+    derive(f"samsung-30-{form}", "chrome-143-windows", ua,
+           "https://developer.samsung.com/browser/user-agent-string-format.html",
+           "Samsung Browser 30 on Chromium 143. Phone or small Android tablet in mobile view. "
+           "Client hints are approximations.", sec_ch_ua(143, "Samsung Internet", 30),
+           platform="android", mobile="?1" if form == "android" else "?0")
+for version in (158, 159):
+    ua = android_ua(version, "Android 10; K; wv").replace("Chrome/", "Version/4.0 Chrome/")
+    derive(f"webview-{version}-android", f"chrome-{version}-windows", ua,
+           "https://android-developers.googleblog.com/2024/12/user-agent-reduction-on-android-webview.html",
+           "Android 17 WebView UA reduction. Assumes the corresponding Chromium release "
+           "and no app-specific headers.", sec_ch_ua(version, "Android WebView", version))
+for platform, prefix in (("ios", IPHONE), ("ipados", IPAD)):
+    derive(f"wkwebview-27-{platform}", "safari-27-ios", prefix + " Mobile/15E148",
+           "https://developer.apple.com/documentation/webkit/wkwebview",
+           "WebKit mobile view on OS 27. Assumes no application suffix or custom UA, "
+           "omits Safari's Version and Safari tokens.")
+
+# Chromium browsers and Brave for iOS
+BRAVE_RELEASE = "https://github.com/brave/brave-browser/releases/tag/v1.100.60"
+for system, platform in (("macos", MAC), ("linux", LINUX), ("android", None)):
+    ua = chrome_ua(platform, 158) if platform else android_ua(158)
+    derive(f"brave-1.100-{system}", "brave-1.100-windows", ua, BRAVE_RELEASE,
+           "Brave 1.100.60 on Chromium 158. Assumes Windows brand policy.",
+           sec_ch_ua(158, "Brave", 158))
+derive("brave-1.100-ios", "safari-27-ios", IPHONE + " Version/27.0 Mobile/15E148 Safari/604.1",
+       BRAVE_RELEASE, "Brave iOS 1.100.60. Assumes Safari-compatible identification on iOS 27.")
+for system, platform in (("windows", WIN), ("macos", MAC), ("linux", LINUX), ("android", None)):
+    ua = chrome_ua(platform, 156) if platform else android_ua(156)
+    page = "desktop/minor-update-six-8-3/" if platform else "android/minor-update6-android-8-3/"
+    derive(f"vivaldi-8.3-{system}", "chrome-156-windows", ua, "https://vivaldi.com/blog/" + page,
+           "Vivaldi 8.3 on Chromium 156. Assumes the optional Vivaldi brand setting "
+           "(help.vivaldi.com/desktop/miscellaneous/user-agent-brand-masking/).",
+           sec_ch_ua(156, "Vivaldi", "8.3"))
+
+for system in ("windows", "macos", "linux"):
+    firefox(153, system, esr=True)
+for version in range(158, 162):
+    firefox(version, "linux")
+
+
 def load(name: str) -> dict:
     return json.loads((PROFILES / f"{name}.json").read_text(encoding="utf-8"))
 
@@ -579,7 +702,8 @@ def main() -> int:
         for after, k, v in extra.get("insert_after") or []:
             at = next(i for i, h in enumerate(order) if h["key"].lower() == after)
             order.insert(at + 1, {"key": k, "value": v})
-        platform = PLATFORM.get(name.rsplit("-", 1)[-1]) if name.startswith(("chrome-", "yandex-")) else None
+        os_name = extra.get("platform", name.rsplit("-", 1)[-1])
+        platform = PLATFORM.get(os_name) if brands or name.startswith("yandex-") else None
         for h in order:
             k = h["key"].lower()
             if k == "sec-ch-ua" and brands:
@@ -588,8 +712,8 @@ def main() -> int:
                 h["value"] = ua
             elif k == "sec-ch-ua-platform" and platform and h.get("value"):
                 h["value"] = platform
-            elif k == "sec-ch-ua-mobile" and name.endswith("-android") and h.get("value"):
-                h["value"] = "?1"
+            elif k == "sec-ch-ua-mobile" and os_name == "android" and h.get("value"):
+                h["value"] = extra.get("mobile", "?1")
         want = {
             "name": name,
             "based_on": base,
@@ -598,7 +722,7 @@ def main() -> int:
                        "note": note},
             "headers": {"user_agent": ua, "order": order},
         }
-        if name.endswith("-android"):
+        if name.startswith("chrome-") and name.endswith("-android"):
             # A chosen phone goes into the string, as on chrome-152-android
             # (the owner's decision; a stock Chrome sends the reduced one).
             want["headers"] = {"user_agent": ua, "user_agent_template": android_ua(

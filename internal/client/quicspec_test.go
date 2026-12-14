@@ -6,7 +6,7 @@ import (
 	"sort"
 	"testing"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // The extension set in the QUIC handshake of Chrome 152.

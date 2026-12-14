@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -16,11 +17,6 @@ import (
 )
 
 // baseline is a recorded profile fingerprint.
-//
-// For 23 of the 44 profiles the curl-impersonate corpus has no reference
-// hashes, and there is nothing external to check them against. Then the second
-// line of defence works: the fingerprint captured once is pinned, and later
-// runs catch regressions in our own code.
 type baseline struct {
 	Profile string `json:"profile"`
 	Oracle  string `json:"oracle"`
@@ -141,6 +137,8 @@ func runValidate(args []string) error {
 	refDir := fs.String("baselines", "reference/baselines", "directory of recorded fingerprints")
 	oracle := fs.String("oracle", "https://tls.browserleaks.com/json", "oracle URL")
 	only := fs.String("only", "", "substring filter for profiles")
+	minCoverage := fs.Float64("min-coverage", 100, "minimum percentage of selected profiles with baselines")
+	coverageOnly := fs.Bool("coverage-only", false, "check baseline coverage offline and exit")
 	update := fs.Bool("update", false, "record the fingerprints as the new baseline")
 	insecure := fs.Bool("insecure", false, "skip certificate verification (for a local stand)")
 	timeout := fs.Duration("timeout", 30*time.Second, "limit per profile")
@@ -148,8 +146,8 @@ func runValidate(args []string) error {
 	fs.Usage = func() {
 		fmt.Fprint(os.Stderr, `curlpro validate — compare profile fingerprints with the baseline
 
-Without -update a divergence is an error. With -update the fingerprints are
-rewritten: do that deliberately, once the change is known to be expected.
+Validation is read-only and requires a baseline for every selected profile
+by default. Use -update to create baselines or accept known changes.
 
 `)
 		fs.PrintDefaults()
@@ -170,20 +168,55 @@ rewritten: do that deliberately, once the change is known to be expected.
 		return fmt.Errorf("no profile selected")
 	}
 
-	if *update {
-		if err := os.MkdirAll(*refDir, 0o755); err != nil {
-			return err
-		}
+	if math.IsNaN(*minCoverage) || *minCoverage < 0 || *minCoverage > 100 {
+		return fmt.Errorf("-min-coverage must be a percentage from 0 to 100")
+	}
+	if *update && *coverageOnly {
+		return fmt.Errorf("-update cannot be used with -coverage-only")
 	}
 
-	fmt.Printf("oracle: %s\nprofiles: %d\n\n", *oracle, len(names))
+	// Load the references before contacting any service. Missing files must
+	// never become their own reference during a comparison.
+	refs := make(map[string]*baseline)
+	var selected []string
+	for _, name := range names {
+		old, err := readBaseline(filepath.Join(*refDir, name+".json"))
+		if err != nil {
+			return err
+		}
+		if old == nil {
+			fmt.Printf("  MISSING  %s\n", name)
+			if !*update {
+				continue
+			}
+		} else {
+			if old.Profile != name || len(old.JA4) == 0 {
+				return fmt.Errorf("invalid baseline for %s: check profile and ja4", name)
+			}
+			refs[name] = old
+		}
+		selected = append(selected, name)
+	}
+	coverage := 100 * float64(len(refs)) / float64(len(names))
+	fmt.Printf("baseline coverage: %d/%d (%.2f%%), missing: %d\n",
+		len(refs), len(names), coverage, len(names)-len(refs))
+	if !*update && coverage < *minCoverage {
+		return fmt.Errorf("baseline coverage below %.2f%%", *minCoverage)
+	}
+	if *coverageOnly {
+		return nil
+	}
+	if len(selected) == 0 {
+		return fmt.Errorf("no profiles with baselines to compare")
+	}
+	fmt.Printf("oracle: %s\nprofiles: %d\n\n", *oracle, len(selected))
 
 	var ok, recorded, mismatched, failed int
-	for i, name := range names {
+	for i, name := range selected {
 		if i > 0 {
 			time.Sleep(*pause)
 		}
-		status, err := validateOne(reg, name, *oracle, *refDir, *update, *insecure, *timeout)
+		status, err := validateOne(reg, name, *oracle, *refDir, refs[name], *update, *insecure, *timeout)
 		switch {
 		case err != nil:
 			failed++
@@ -193,7 +226,7 @@ rewritten: do that deliberately, once the change is known to be expected.
 			fmt.Printf("  ok       %-24s fingerprint matches\n", name)
 		case status == "recorded":
 			recorded++
-			fmt.Printf("  written  %-24s there was no baseline\n", name)
+			fmt.Printf("  written  %s\n", name)
 		default:
 			mismatched++
 			fmt.Printf("  DIVERGED %-24s %s\n", name, status)
@@ -209,7 +242,7 @@ rewritten: do that deliberately, once the change is known to be expected.
 }
 
 func validateOne(reg *profile.Registry, name, oracle, refDir string,
-	update, insecure bool, timeout time.Duration) (string, error) {
+	old *baseline, update, insecure bool, timeout time.Duration) (string, error) {
 
 	p, err := reg.Resolve(name)
 	if err != nil {
@@ -268,13 +301,10 @@ func validateOne(reg *profile.Registry, name, oracle, refDir string,
 	}
 
 	path := filepath.Join(refDir, name+".json")
-	old, err := readBaseline(path)
-	if err != nil {
-		return "", err
-	}
-
 	if old == nil {
-		// A new profile is merely recorded: there is nothing to compare with yet.
+		if !update {
+			return "", fmt.Errorf("missing baseline for %s", name)
+		}
 		return "recorded", writeBaseline(path, got)
 	}
 

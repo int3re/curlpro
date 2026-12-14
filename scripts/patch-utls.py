@@ -33,14 +33,14 @@ builds its UConn from a clone of the config it is given, so that is the one
 way the style reaches a QUIC handshake.
 
 Exact-anchor edits, idempotent, line endings preserved, loud when an anchor
-moved; the new file is written whole. Re-run after `go mod vendor`. Edit (d) lets the decoder that rebuilds the inner
+moved; the new file is written whole. Re-run after refreshing third_party/utls. Edit (d) lets the decoder that rebuilds the inner
 hello for the transcript take the GREASE version BoringSSL puts beside TLS 1.3.
 TestECHInnerIsChromes in internal/client fails against an unpatched tree.
 """
 import io
 import sys
 
-ROOT = 'vendor/github.com/refraction-networking/utls/'
+ROOT = 'third_party/utls/'
 CONN = ROOT + 'u_conn.go'
 HANDSHAKE = ROOT + 'u_handshake_client.go'
 NEW = ROOT + 'u_ech_curlpro.go'

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // cookieHeader builds the cookie header value from the session jar, after

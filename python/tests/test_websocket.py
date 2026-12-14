@@ -7,20 +7,13 @@ the browser profile and belong to the fingerprint too.
 from __future__ import annotations
 
 import socket
-from pathlib import Path
 
 import pytest
 from ws_stand import GREETING, WsStand
 
 import curlpro
 
-REPO = Path(__file__).resolve().parents[2]
 LIVE_ECHO = "wss://echo.websocket.org/"
-
-
-@pytest.fixture(scope="session", autouse=True)
-def _profiles():
-    curlpro.load_profiles(REPO / "profiles")
 
 
 # A local echo stand (ws_stand.py): the tests used to depend on
@@ -122,18 +115,14 @@ def test_handshake_uses_profile_headers(stand):
     assert order["firefox-144-macos"] != order["chrome-151-windows"]
 
 
-def _online() -> bool:
-    try:
-        with socket.create_connection(("echo.websocket.org", 443), timeout=5):
-            return True
-    except OSError:
-        return False
-
-
 @pytest.mark.network
-@pytest.mark.skipif(not _online(), reason="no access to echo.websocket.org")
 def test_a_live_echo_server():
     """The same round trip against a server on the internet, over TLS."""
+    try:
+        with socket.create_connection(("echo.websocket.org", 443), timeout=5):
+            pass
+    except OSError as exc:
+        pytest.skip(f"no access to echo.websocket.org: {exc}")
     with curlpro.Session("chrome-151-windows") as s:
         with s.websocket(LIVE_ECHO) as sock:
             sock.recv()  # its greeting

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/hpack"
 )

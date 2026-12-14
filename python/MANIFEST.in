@@ -7,4 +7,4 @@
 # not in the repository tree.
 graft go
 recursive-include curlpro/profiles *.json
-include LICENSE NOTICE py.typed
+include LICENSE NOTICE curlpro/py.typed

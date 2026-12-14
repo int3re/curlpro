@@ -1,12 +1,9 @@
 # The patch carried on the vendored fhttp
 
-`vendor/github.com/bogdanfinn/fhttp/http2/transport.go` is not the upstream
-v0.6.8 file. It carries six edits — five to the HTTP/2 receive-window accounting and one to
-the response pipe — all marked `// curlpro:` in the source (`pipe.go` gained one
-method), applied by
-[scripts/patch-fhttp.py](../scripts/patch-fhttp.py) and guarded by
-`internal/client/h2flow_test.go` and, under `-race`,
-`TestConcurrentCloseDuringRequests`. This file says why.
+`third_party/fhttp/http2/transport.go` is not the upstream
+v0.6.8 file. [scripts/patch-fhttp.py](../scripts/patch-fhttp.py) carries the
+changes to the HTTP/2 transport and related files in the local copy. The
+regression tests below exercise the changes.
 
 ## What happened
 
@@ -52,7 +49,7 @@ explicit `unsent` accounting and a hard 2^31−1 guard). fhttp forked before tha
 and never took it: v0.6.9, the latest, keeps the link and changes only the sign
 of `bufPipe.Len()` — which repairs the double count below but not the runaway.
 
-## The eight edits
+## Local edits
 
 | | Where | Was | Is |
 |---|---|---|---|
@@ -146,12 +143,11 @@ and fails without it (weight 256 on stream 0, twice).
 
 ## Keeping it
 
-`go mod vendor` regenerates the tree and silently drops the edits. Three things
-catch that: `scripts/patch-fhttp.py` re-applies them (idempotent, exact anchors,
-fails loudly if the upstream text moved), `TestH2ReceiveWindowCreditIsNotRunaway`
-fails against an unpatched transport, and `TestConcurrentCloseDuringRequests`
-fails under `-race` against an unpatched pipe — which CI runs on every push.
-Re-vendor, re-run the script, run both.
+`go mod vendor` leaves [third_party/fhttp](../third_party/fhttp) in place.
+When refreshing fhttp, preserve the module-local import paths, then run
+`python scripts/patch-fhttp.py`. Check the result with
+`TestH2ReceiveWindowCreditIsNotRunaway` and
+`TestConcurrentCloseDuringRequests` under `-race`.
 
 `TestAnH2ProxyAnswersA407OnOneConnection` and
 `TestAnH2ProxyThatRefusesEndsAndNamesItself` fail against an unpatched

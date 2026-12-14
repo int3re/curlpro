@@ -9,7 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 	"golang.org/x/net/publicsuffix"
 
 	"github.com/curlpro/curlpro/internal/profile"

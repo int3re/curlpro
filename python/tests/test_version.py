@@ -51,6 +51,13 @@ def test_exported_version_is_readable():
     assert re.fullmatch(r"\d+\.\d+\.\d+.*", curlpro.__version__)
 
 
+def test_native_library_matches_the_checkout():
+    expected = _literal(REPO / "pyproject.toml", r'^version = "([^"]+)"')
+    assert curlpro.library_version() == expected, (
+        "Rebuild the library from this checkout and check CURLPRO_LIBRARY"
+    )
+
+
 def test_every_package_goes_into_the_wheel():
     # setuptools takes the packages named and no others: curlpro.browser,
     # left out, would install as nothing, and the solver would fail with

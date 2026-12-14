@@ -8,7 +8,7 @@ import (
 	"sort"
 	"testing"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // What a replayed capture sends where Chrome draws or orders something itself,

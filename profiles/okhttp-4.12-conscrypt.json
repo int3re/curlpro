@@ -1,0 +1,59 @@
+{
+  "name": "okhttp-4.12-conscrypt",
+  "tls": {
+    "raw_client_hello": "FgMBBc4BAAXKAwPWMk+zL+LDMkYW1C1fiMrtbrrVIrWz77Vl9yc7bgHxACDE8KnGV+Vq5Ilq3FmRKDxiVvCdt5vEQBnpiGTjwjYeXgAeEwETAhMDwCvALMypwC/AMMyowBPAFACcAJ0ALwA1AQAFYwAAAA4ADAAACWxvY2FsaG9zdAAXAAD/AQABAAAKAAoACBHsAB0AFwAYAAsAAgEAACMAAAAQAA4ADAJoMghodHRwLzEuMQAFAAUBAAAAAAANABQAEgQDCAQEAQUDCAUFAQgGBgECAQAzBOoE6BHsBMCPU5d6MxZO5j1hQ7WuVyGR937klqsBuhAJrFX2hh4IJgjwwKaI1ZXIhYXZwzbSmjLiSsSZoQFI4g+PV6aP2xJBzD2tgJblMb7/ZUIeyix4sXNtwaeFcrGEMQ3iAr6NZjYMYKZSImpvCXOvOcT0oLbwaSCPFCpbOAbnAJrIYHnXB58Yg0fsqn3JUlS1vC+cIIkIx8bnhS9QuIwM6Q5q5jgitHc8NrH3QnrofJE5s29YmlhgAgDRChfxhTdHcqBqlRdYo16zZZAGtF/cxrToFWk7J7GtGYk/A2zYsXj7li/Qpsiomz42KVXoGju7WUXDUEXEJajhmBhDG7OcPLawSK1vvCuPVQMpZVARp5UQmlEBe8jpdaL4lVSao88jgTgTKKquhioR8aeo2zbUyntb+EaCF0O/t0be/E3wcJelRRIp/KkVckxJgq5GwEQwmbsYWSJLSW4xQIvB0ypaYkNHYzDd2MNPGZPP9npRF48AgSVmNYXSSJ2MVcINNS6HSSf0mkTVJhHbtolEg82ih2lig5k6pVPzaGfYk6tb7L1J8p3EPABwGs61jHUgYYPUxEarJrLRsU6txmaJDCxytA2mBIs1YQFJCED1VsYvdbCww7B+fHfD4xQgLCZiiMc6wRl0kmopc6vrdIfqgazCYnrxWqVzJLCCeaefFWTNCFkEQVCxecBdVLaMUWIPvFo5R3sD00s5e3VzEksBkXYFERg8MliPCXt2CSvpFn5/sRpT07xWkwJCYLMWeseYoEjJojQyuHg4JMrf5S7BtI0/KqlkmMAaYoA1kjD6Gsd1R7+JVssYN2iYO1j7CxgOpyHRas6ncYlQXCN+w8PX9EN4VR6eCoI6Al448SFKxzQIc1dnxWR1QykD83fjIa7CIRzhtF2jKmzq/HrgesSYwgftqGyJpZ2597Z5RDP+VM+pQM8ySI9VCmrLN87k0XudK43w2arOdac8Sk7+/LCbfF5EyCD39pUeFUpVK5D1MQM0sA8992/wJn69CxJcdWDHxYBVpiR21S87Y0985iy66Yt6O0zc4Aipy3gbogB/Bo2QtCL9+EaGkKxICkeiS28qF18huXARIRxhZIuAZB1ANVtWdDjRSw7hJU0UNnlDRQD/JQoMkkuA5r7h5BJY6hqQm6o7iQOSwn+ZJEhcaXpGeFO9ZH96PCWxBVN5EyxUByuQ0GaN1qgTUk+fmjboJS0uATLRjG3woR0ZWKKAFCMh4iLk4WYSlF5fiYkJYRGtwcI8xqIBWoeeyg5UY3NV+SV68UgtWDDxyGsJqMetIcw3s41j5iP4ty+5w8dysU5WOm4QByFlFhm5JlL75rUiRA+i2yEZ1jHbtHuCmqC7K0aSKcvUDIUWq2zvO2RANny4UhTW20DRyhxqiTf+4h2558tos8wR2Kxq60oMZkGCtnRaMHvSqst5B8cXICsTJErY9jYgeov1S3S+xzUaawdiwZxpupVGeZjllBSRXIc765qGuqiJuKliRmN6V2DvGazw+CuRq2DE8wUBs14veJLpVp9nWHMXgAyOKTv4t+fqsCwlsnK81Obr1Yeeu40zUpopQBJNhemkJ06CXQ/D8LtgUC5RCdi30BlDmcwwMMAXz+z2/r4PrwjmGwFCAB0AIIuKmUpk7HQf2st8iuHG/wp+zxDgFz1ybxwsI4gm5WpzAC0AAgEBACsABQQDBAMD",
+    "signature_algorithms": [
+      1027,
+      2052,
+      1025,
+      1283,
+      2053,
+      1281,
+      2054,
+      1537,
+      513
+    ],
+    "permute_extensions": false
+  },
+  "http1": {},
+  "http2": {
+    "settings": [
+      {
+        "id": 4,
+        "value": 16777216
+      }
+    ],
+    "connection_window_update": 16711681,
+    "pseudo_order": [
+      ":method",
+      ":path",
+      ":authority",
+      ":scheme"
+    ],
+    "stream_weight": 0,
+    "first_stream_id": 3
+  },
+  "http3": {},
+  "quic": {},
+  "headers": {
+    "user_agent": "okhttp/4.12.0",
+    "order": [
+      {
+        "key": "accept-encoding",
+        "value": "gzip"
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      }
+    ]
+  },
+  "websocket": {},
+  "client_hints": {},
+  "fetch": {},
+  "resources": {}
+}

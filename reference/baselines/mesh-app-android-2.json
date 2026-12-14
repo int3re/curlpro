@@ -1,0 +1,12 @@
+{
+  "profile": "mesh-app-android-2",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t12d1409h1_c866b44c5a26_b39be8c56a14"
+  ],
+  "ja3n": [
+    "e65e53f6d9a7a0df7e97cf1bd5ba6082"
+  ],
+  "recorded": "2026-12-14T16:17:00Z",
+  "user_agent": "okhttp/5.5.0"
+}

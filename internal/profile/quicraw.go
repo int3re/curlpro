@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // A QUIC ClientHello taken from a capture (quic.raw_client_hello).

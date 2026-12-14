@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"syscall"
 
-	"github.com/bogdanfinn/fhttp/http2"
-	quic "github.com/refraction-networking/uquic"
-	utls "github.com/refraction-networking/utls"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 
 	"github.com/curlpro/curlpro/internal/h3"
 )

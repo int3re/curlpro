@@ -199,6 +199,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -207,7 +210,7 @@ jobs:
         run: |
           cp -r profiles python/curlpro/profiles
           mkdir -p python/go
-          cp -r internal lib go.mod go.sum python/go/
+          cp -r internal lib third_party vendor curlpro.go go.mod go.sum python/go/
       - name: build the source archive
         shell: bash
         run: |
@@ -216,21 +219,24 @@ jobs:
           cp ../LICENSE ../NOTICE .
           python -m build --sdist
           ls -la dist/
-      # What is inside is checked, not assumed: this is exactly where the
-      # archive was empty before.
-      - name: check the archive carries what it promises
+      - name: build and import from the unpacked source archive offline
         shell: bash
+        env:
+          CGO_ENABLED: "1"
+          GOPROXY: "off"
+          GOWORK: "off"
         run: |
+          mkdir "$RUNNER_TEMP/sdist"
+          tar -xzf python/dist/*.tar.gz -C "$RUNNER_TEMP/sdist"
+          cd "$RUNNER_TEMP"/sdist/curlpro-*
+          mkdir -p curlpro/lib
+          (cd go && go build -mod=vendor -buildmode=c-shared -o ../curlpro/lib/libcurlpro.so ./lib)
           python - <<'PY'
-          import glob, tarfile
-          path = glob.glob("python/dist/*.tar.gz")[0]
-          names = tarfile.open(path).getnames()
-          go = [n for n in names if n.endswith(".go")]
-          profiles = [n for n in names if "/profiles/" in n]
-          print(f"{path}: {len(go)} .go, {len(profiles)} profiles")
-          assert len(go) > 50, "no Go sources in the archive"
-          assert len(profiles) > 40, "no profiles in the archive"
-          assert any(n.endswith("go/go.mod") for n in names), "no go.mod"
+          import curlpro, os, pathlib
+          profiles = pathlib.Path(os.environ["GITHUB_WORKSPACE"]) / "profiles"
+          assert set(curlpro.list_profiles()) == {p.stem for p in profiles.glob("*.json")}
+          with curlpro.Session("chrome-151-windows") as session:
+              assert session.fingerprint().ja4
           PY
       - uses: actions/upload-artifact@v4
         with:

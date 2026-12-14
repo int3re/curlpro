@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // connectH1 is a plain CONNECT (ConnectAuthority) through a proxy that

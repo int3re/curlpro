@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bogdanfinn/fhttp/http2/hpack"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2/hpack"
 
 	"github.com/curlpro/curlpro/internal/hpackwire"
 	"github.com/curlpro/curlpro/internal/profile"

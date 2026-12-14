@@ -11,7 +11,7 @@ import (
 
 	"github.com/curlpro/curlpro/internal/fingerprint"
 
-	tls "github.com/refraction-networking/utls"
+	tls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // helloProxy is a TLS listener that behaves as an https:// proxy and keeps the

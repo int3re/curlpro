@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	quic "github.com/refraction-networking/uquic"
-	utls "github.com/refraction-networking/utls"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // HTTP/3 through a SOCKS5 proxy: UDP ASSOCIATE (RFC 1928, section 7).

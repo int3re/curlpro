@@ -28,8 +28,24 @@ fmt.Println(resp.Status, resp.Proto, len(resp.Body))
 - `LoadProfilesFS` takes an `embed.FS`, so a binary can carry its profiles.
 - No cgo: `CGO_ENABLED=0` builds work, and cross-compilation is plain `GOOS=…`.
 
-Until the module path (`github.com/curlpro/curlpro`) resolves to this
-repository, use a `replace` directive or a `go.work` pointing at a checkout.
+## Using a checkout
 
-`go test -run 'Version|Offline|Unknown' .` checks the package offline;
-[example_test.go](../../example_test.go) is a live request.
+The module path is `github.com/curlpro/curlpro`. The source repository is
+`github.com/int3re/curlpro`. To use a local checkout, run these commands from
+an empty directory with Go 1.27. Set `root` to the absolute checkout path.
+
+```sh
+root=/path/to/curlpro
+go mod init example.org/consumer
+go mod edit -replace="github.com/curlpro/curlpro=$root"
+go mod edit -require=github.com/curlpro/curlpro@v0.0.0
+cp "$root/bindings/go/consumer.go" .
+go run -mod=mod . "$root/profiles"
+```
+
+[consumer.go](consumer.go) computes a fingerprint locally. The first build
+may download ordinary Go dependencies. The [local protocol libraries](../../third_party/README.md)
+ship in the module, so only curlpro itself needs a replacement.
+For an offline application build, run `go mod vendor` in the consumer while
+its dependencies are available. The application can then build with
+`go build -mod=vendor .`.

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // A profile must be rejected rather than degrade silently: the checks on the

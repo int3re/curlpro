@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // HTTP/3 carries ECH as TCP does: an origin that publishes a configuration

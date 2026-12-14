@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/bogdanfinn/fhttp/http2/hpack"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2/hpack"
 )
 
 // repKind is how a field went into a header block (RFC 7541, 6).

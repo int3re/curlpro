@@ -2,15 +2,6 @@
 ## explicit; go 1.13
 github.com/andybalholm/brotli
 github.com/andybalholm/brotli/matchfinder
-# github.com/bogdanfinn/fhttp v0.6.8
-## explicit; go 1.24.1
-github.com/bogdanfinn/fhttp
-github.com/bogdanfinn/fhttp/cookiejar
-github.com/bogdanfinn/fhttp/http2
-github.com/bogdanfinn/fhttp/http2/hpack
-github.com/bogdanfinn/fhttp/httptrace
-github.com/bogdanfinn/fhttp/internal
-github.com/bogdanfinn/fhttp/internal/nettrace
 # github.com/bogdanfinn/utls v1.7.7-barnius
 ## explicit; go 1.24
 github.com/bogdanfinn/utls
@@ -43,44 +34,6 @@ github.com/klauspost/compress/zstd/internal/xxhash
 # github.com/quic-go/qpack v0.6.0
 ## explicit; go 1.24
 github.com/quic-go/qpack
-# github.com/refraction-networking/clienthellod v0.5.0-alpha2
-## explicit; go 1.21.0
-github.com/refraction-networking/clienthellod
-github.com/refraction-networking/clienthellod/internal/utils
-# github.com/refraction-networking/uquic v0.0.7-0.20260804184259-837c7ce1b72b
-## explicit; go 1.24
-github.com/refraction-networking/uquic
-github.com/refraction-networking/uquic/http3
-github.com/refraction-networking/uquic/http3/qlog
-github.com/refraction-networking/uquic/internal/ackhandler
-github.com/refraction-networking/uquic/internal/congestion
-github.com/refraction-networking/uquic/internal/flowcontrol
-github.com/refraction-networking/uquic/internal/handshake
-github.com/refraction-networking/uquic/internal/monotime
-github.com/refraction-networking/uquic/internal/protocol
-github.com/refraction-networking/uquic/internal/qerr
-github.com/refraction-networking/uquic/internal/utils
-github.com/refraction-networking/uquic/internal/utils/linkedlist
-github.com/refraction-networking/uquic/internal/utils/ringbuffer
-github.com/refraction-networking/uquic/internal/wire
-github.com/refraction-networking/uquic/qlog
-github.com/refraction-networking/uquic/qlogwriter
-github.com/refraction-networking/uquic/qlogwriter/jsontext
-github.com/refraction-networking/uquic/quicvarint
-# github.com/refraction-networking/utls v1.8.3-0.20260802151714-23b1dac19c06
-## explicit; go 1.24
-github.com/refraction-networking/utls
-github.com/refraction-networking/utls/dicttls
-github.com/refraction-networking/utls/internal/boring
-github.com/refraction-networking/utls/internal/byteorder
-github.com/refraction-networking/utls/internal/fips140tls
-github.com/refraction-networking/utls/internal/helper
-github.com/refraction-networking/utls/internal/hkdf
-github.com/refraction-networking/utls/internal/hpke
-github.com/refraction-networking/utls/internal/quicvarint
-github.com/refraction-networking/utls/internal/quicvarint/protocol
-github.com/refraction-networking/utls/internal/tls12
-github.com/refraction-networking/utls/internal/tls13
 # golang.org/x/crypto v0.55.0
 ## explicit; go 1.25.0
 golang.org/x/crypto/chacha20

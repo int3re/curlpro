@@ -1,8 +1,8 @@
 """The patch carried on the vendored fhttp v0.6.8.
 
-Exact-anchor edits to vendor/github.com/bogdanfinn/fhttp/http2/. Idempotent:
+Exact-anchor edits to third_party/fhttp/http2/. Idempotent:
 an edit whose result is already present is skipped, so the script can be
-re-run after a partial application or after `go mod vendor` regenerated the
+re-run after a partial application or after refreshing the local
 tree. Line endings are preserved. It fails loudly if an anchor is missing and
 its result is absent — the sign that the upstream text moved. Two tests fail
 against an unpatched tree as well: internal/client/h2flow_test.go for the
@@ -13,12 +13,12 @@ edit exists.
 import io
 import sys
 
-ROOT = 'vendor/github.com/bogdanfinn/fhttp/http2/'
+ROOT = 'third_party/fhttp/http2/'
 TRANSPORT = ROOT + 'transport.go'
 PIPE = ROOT + 'pipe.go'
-RESPONSE = 'vendor/github.com/bogdanfinn/fhttp/response.go'
-TRANSFER = 'vendor/github.com/bogdanfinn/fhttp/transfer.go'
-RAWHEADER = 'vendor/github.com/bogdanfinn/fhttp/curlpro_rawheader.go'
+RESPONSE = 'third_party/fhttp/response.go'
+TRANSFER = 'third_party/fhttp/transfer.go'
+RAWHEADER = 'third_party/fhttp/curlpro_rawheader.go'
 HPACK = ROOT + 'hpack/encode.go'
 
 # (tag, file, old, new)
@@ -803,7 +803,7 @@ func validRawFieldName(s string) bool {
 ]
 
 
-EXPECT = 'vendor/github.com/bogdanfinn/fhttp/curlpro_expect.go'
+EXPECT = 'third_party/fhttp/curlpro_expect.go'
 FILES.append((EXPECT, """package http
 
 import "io"
@@ -823,7 +823,7 @@ FILES.append((ROOT + 'curlpro_expect.go', """package http2
 import (
 	"strings"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // curlproHeaderValues is h[name] whatever the case of the key: curlpro's
@@ -984,7 +984,7 @@ func (e *Encoder) curlproString(dst []byte, s string) []byte {
 """))
 FILES.append((ROOT + 'curlpro_cookie.go', """package http2
 
-import http "github.com/bogdanfinn/fhttp"
+import http "github.com/curlpro/curlpro/third_party/fhttp"
 
 // WholeCookie, true in a request's context, sends its Cookie fields as they
 // are — no splitting into crumbs (curlpro: headers_raw relays crumbs as they

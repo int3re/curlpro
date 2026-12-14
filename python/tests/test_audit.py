@@ -177,6 +177,15 @@ def _codes(profile, ua=None):
         return [(f.code, f.level) for f in s.audit()]
 
 
+def test_edge_android_uses_the_edga_version_even_with_a_chrome_token():
+    name = "edge-158-android"
+    with curlpro.Session(name) as s:
+        ua = s.fingerprint().user_agent
+    assert "Chrome/158." in ua and "EdgA/158." in ua
+    assert ("ua_version", "high") in _codes(name, ua.replace("EdgA/158.", "EdgA/157."))
+    assert ("ua_family", "high") in _codes(name, ua.split(" EdgA/")[0])
+
+
 def test_firefox_profile_with_a_chrome_user_agent():
     assert ("ua_family", "high") in _codes("firefox-144-macos", _CHROME_UA)
 

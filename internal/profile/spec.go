@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // echExtensionName is the name ECH is stored under in our profiles.

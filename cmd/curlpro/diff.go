@@ -27,10 +27,15 @@ func runList(args []string) error {
 		names = filterNames(names, *only)
 	}
 
+	failed := 0
 	for _, n := range names {
 		p, err := reg.Resolve(n)
+		if err == nil {
+			_, err = profile.BuildSpec(p)
+		}
 		if err != nil {
 			fmt.Printf("%-24s ERROR: %v\n", n, err)
+			failed++
 			continue
 		}
 		source := "extensions"
@@ -41,6 +46,9 @@ func runList(args []string) error {
 			n, source, len(p.TLS.Extensions), len(p.Headers.Order), len(p.HTTP2.Settings))
 	}
 	fmt.Printf("\ntotal: %d\n", len(names))
+	if failed > 0 {
+		return fmt.Errorf("%d of %d profiles failed to build", failed, len(names))
+	}
 	return nil
 }
 

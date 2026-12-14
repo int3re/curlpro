@@ -1,0 +1,13 @@
+{
+  "profile": "confirmed-app-android",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t12d1209h2_d34a8e72043a_b39be8c56a14"
+  ],
+  "ja3n": [
+    "664f25de9096f23cf8dae21a69a3ec6c"
+  ],
+  "akamai": "4:16777216|16711681|0|m,p,a,s",
+  "recorded": "2026-12-14T16:12:38Z",
+  "user_agent": "okhttp/5.5.0"
+}

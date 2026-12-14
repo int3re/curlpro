@@ -11,7 +11,7 @@ nor the pseudo-header order, nor the GREASE frame, nor PRIORITY_UPDATE can be se
 through it — and those are everything the HTTP/3 layer's fingerprint is made of.
 
 The package imports nothing from uquic's `internal/`, only public APIs, so the
-copy builds and goes on using the upstream `uquic`, `qlogwriter` and
+copy builds and goes on using the module-local `third_party/uquic`, `qlogwriter` and
 `quicvarint`.
 
 The server side (`server.go`, `response_writer.go`, `server_conn.go`,

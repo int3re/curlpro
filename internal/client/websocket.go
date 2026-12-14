@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 	kflate "github.com/klauspost/compress/flate"
 
 	"github.com/curlpro/curlpro/internal/profile"

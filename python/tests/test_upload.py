@@ -4,28 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import os
-import socket
-import tempfile
-from pathlib import Path
 
 import pytest
 
 import curlpro
 
-REPO = Path(__file__).resolve().parents[2]
-
-
-def _online() -> bool:
-    try:
-        with socket.create_connection(("httpbin.org", 443), timeout=5):
-            return True
-    except OSError:
-        return False
-
-
-# Goes to the internet: the network marker keeps these out of the main
-# run, so an outage of someone else's service does not read as a bug here.
-pytestmark = [pytest.mark.network, pytest.mark.skipif(not _online(), reason="no access to httpbin.org")]
+pytestmark = pytest.mark.network
 
 
 def _json(resp):
@@ -37,22 +21,17 @@ def _json(resp):
     return resp.json()
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _profiles():
-    curlpro.load_profiles(REPO / "profiles")
-
-
 @pytest.fixture
-def big_file():
+def big_file(tmp_path):
     """A file noticeably larger than one would keep in memory without need."""
-    path = Path(tempfile.mkdtemp()) / "upload.bin"
+    path = tmp_path / "upload.bin"
     # httpbin.org runs go-httpbin now, which refuses bodies over 1 MiB.
     path.write_bytes(os.urandom(768 * 1024))
     yield path
     path.unlink(missing_ok=True)
 
 
-def test_file_upload_sets_content_length(big_file):
+def test_file_upload_sets_content_length(httpbin, big_file):
     """Without an explicit length the transport would switch to chunked, which a
     browser does not do when uploading a file — and that would show on the wire."""
     # Over somebody else's network the default 30 s is not always enough, and
@@ -63,8 +42,8 @@ def test_file_upload_sets_content_length(big_file):
     assert "Transfer-Encoding" not in h
 
 
-def test_file_content_arrives_intact():
-    path = Path(tempfile.mkdtemp()) / "small.bin"
+def test_file_content_arrives_intact(httpbin, tmp_path):
+    path = tmp_path / "small.bin"
     payload = bytes(range(256)) * 4
     path.write_bytes(payload)
     try:

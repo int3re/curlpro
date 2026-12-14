@@ -28,7 +28,7 @@ func TestFlowControlTrace(t *testing.T) {
 	}
 	name := os.Getenv("FLOWTRACE_PROFILE")
 	if name == "" {
-		name = "okhttp-conscrypt"
+		name = "okhttp-4.12-conscrypt"
 	}
 	url := os.Getenv("FLOWTRACE_URL")
 	if url == "" {

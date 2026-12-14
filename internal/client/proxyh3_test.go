@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	quic "github.com/refraction-networking/uquic"
-	uhttp3 "github.com/refraction-networking/uquic/http3"
-	"github.com/refraction-networking/uquic/quicvarint"
-	utls "github.com/refraction-networking/utls"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
+	uhttp3 "github.com/curlpro/curlpro/third_party/uquic/http3"
+	"github.com/curlpro/curlpro/third_party/uquic/quicvarint"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // A MASQUE proxy of our own.

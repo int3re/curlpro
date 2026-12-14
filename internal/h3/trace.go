@@ -7,9 +7,9 @@ import (
 	"net/textproto"
 	"time"
 
-	tls "github.com/refraction-networking/utls"
+	tls "github.com/curlpro/curlpro/third_party/utls"
 
-	quic "github.com/refraction-networking/uquic"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
 )
 
 func traceGetConn(trace *httptrace.ClientTrace, hostPort string) {

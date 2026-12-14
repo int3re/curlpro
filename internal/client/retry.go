@@ -13,8 +13,8 @@ import (
 	"time"
 
 	// The same fork as in the rest of the client: the response types must match.
-	http "github.com/bogdanfinn/fhttp"
-	"github.com/bogdanfinn/fhttp/http2"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2"
 )
 
 // Request retries.

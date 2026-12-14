@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bogdanfinn/fhttp/http2"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2"
 )
 
 // streamPriority is the priority a request's HTTP/2 HEADERS frame carries

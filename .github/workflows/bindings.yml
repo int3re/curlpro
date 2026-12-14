@@ -11,9 +11,9 @@ name: bindings
 # must not quietly drop the PHP binding from the check.
 on:
   push:
-    paths: [lib/**, internal/**, include/**, bindings/**, curlpro.go, profiles/**, scripts/bindings-agree.sh, .github/workflows/bindings.yml]
+    paths: [third_party/**, vendor/**, go.mod, go.sum, lib/**, internal/**, include/**, bindings/**, curlpro.go, profiles/**, scripts/bindings-agree.sh, .github/workflows/bindings.yml]
   pull_request:
-    paths: [lib/**, internal/**, include/**, bindings/**, curlpro.go, profiles/**, scripts/bindings-agree.sh, .github/workflows/bindings.yml]
+    paths: [third_party/**, vendor/**, go.mod, go.sum, lib/**, internal/**, include/**, bindings/**, curlpro.go, profiles/**, scripts/bindings-agree.sh, .github/workflows/bindings.yml]
   workflow_dispatch:
 
 jobs:

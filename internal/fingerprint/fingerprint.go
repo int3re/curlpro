@@ -29,7 +29,7 @@ import (
 	"strconv"
 	"strings"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // Extension codepoints the fingerprints treat specially.

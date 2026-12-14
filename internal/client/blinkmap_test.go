@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 	"golang.org/x/net/publicsuffix"
 )
 

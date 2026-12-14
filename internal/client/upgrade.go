@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 )
 
 // Upgrade sends a request that asks to switch protocols (WebSocket, h2c,

@@ -1,0 +1,100 @@
+{
+  "name": "httpx-0.28.1-python314",
+  "tls": {
+    "raw_client_hello": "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",
+    "signature_algorithms": [
+      2309,
+      2310,
+      2308,
+      1027,
+      1283,
+      1539,
+      2055,
+      2056,
+      2074,
+      2075,
+      2076,
+      2057,
+      2058,
+      2059,
+      2052,
+      2053,
+      2054,
+      1025,
+      1281,
+      1537,
+      771,
+      769,
+      770,
+      1026,
+      1282,
+      1538
+    ],
+    "permute_extensions": false,
+    "allow_blunt_mimicry": true
+  },
+  "http1": {},
+  "http2": {
+    "settings": [
+      {
+        "id": 1,
+        "value": 4096
+      },
+      {
+        "id": 2,
+        "value": 0
+      },
+      {
+        "id": 4,
+        "value": 65535
+      },
+      {
+        "id": 5,
+        "value": 16384
+      },
+      {
+        "id": 3,
+        "value": 100
+      },
+      {
+        "id": 6,
+        "value": 65536
+      }
+    ],
+    "connection_window_update": 16777216,
+    "pseudo_order": [
+      ":method",
+      ":authority",
+      ":scheme",
+      ":path"
+    ],
+    "stream_weight": 0
+  },
+  "http3": {},
+  "quic": {},
+  "headers": {
+    "user_agent": "python-httpx/0.28.1",
+    "order": [
+      {
+        "key": "accept",
+        "value": "*/*"
+      },
+      {
+        "key": "accept-encoding",
+        "value": "gzip, deflate, br"
+      },
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      }
+    ]
+  },
+  "websocket": {},
+  "client_hints": {},
+  "fetch": {},
+  "resources": {}
+}

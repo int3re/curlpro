@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
+	quic "github.com/curlpro/curlpro/third_party/uquic"
+	"github.com/curlpro/curlpro/third_party/uquic/quicvarint"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 	"github.com/quic-go/qpack"
-	quic "github.com/refraction-networking/uquic"
-	"github.com/refraction-networking/uquic/quicvarint"
-	utls "github.com/refraction-networking/utls"
 
 	cqpack "github.com/curlpro/curlpro/internal/qpack"
 )
@@ -46,7 +46,10 @@ const (
 
 // h3Stand is a minimal HTTP/3 server that records what it was sent.
 type h3Stand struct {
-	addr string
+	// Optional per-connection hooks for the Python integration stand.
+	control func(uint64, []byte)
+	answer  func(uint64, h3Request) []byte
+	addr    string
 
 	mu      sync.Mutex
 	seen    []h3Request
@@ -271,6 +274,10 @@ func (s *h3Stand) readControl(r quicvarint.Reader) {
 		if _, err := io.ReadFull(r, payload); err != nil {
 			return
 		}
+		if s.control != nil {
+			s.control(frameType, payload)
+			continue
+		}
 		if frameType == h3FrameSettings {
 			var ids []uint64
 			for b := payload; len(b) > 0; {
@@ -359,18 +366,24 @@ func (s *h3Stand) serveStream(str *quic.Stream, dec *cqpack.Decoder) {
 		s.seen = append(s.seen, req)
 		s.mu.Unlock()
 
-		s.respond(str, req.Path)
+		s.respond(str, req)
 		return
 	}
 }
 
-func (s *h3Stand) respond(str *quic.Stream, path string) {
-	body := []byte("ok " + path)
+func (s *h3Stand) respond(str *quic.Stream, req h3Request) {
+	body := []byte("ok " + req.Path)
 	var block []byte
 	buf := &appendWriter{&block}
 	enc := qpack.NewEncoder(buf)
 	_ = enc.WriteField(qpack.HeaderField{Name: ":status", Value: "200"})
-	_ = enc.WriteField(qpack.HeaderField{Name: "content-type", Value: "text/plain"})
+	if s.answer != nil {
+		body = s.answer(uint64(str.StreamID()), req)
+		_ = enc.WriteField(qpack.HeaderField{Name: "content-type", Value: "application/json"})
+		_ = enc.WriteField(qpack.HeaderField{Name: "content-encoding", Value: "br"})
+	} else {
+		_ = enc.WriteField(qpack.HeaderField{Name: "content-type", Value: "text/plain"})
+	}
 	_ = enc.WriteField(qpack.HeaderField{Name: "content-length", Value: fmt.Sprint(len(body))})
 	_ = enc.Close()
 

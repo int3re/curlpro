@@ -1,0 +1,13 @@
+{
+  "profile": "crios-159-ios",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d2013h2_a09f3c656075_7f0f34a4126d"
+  ],
+  "ja3n": [
+    "63eaa93caec132011d68ceb96955c1ee"
+  ],
+  "akamai": "2:0;3:100;4:2097152;9:1|10420225|0|m,s,a,p",
+  "recorded": "2026-12-14T16:12:45Z",
+  "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0.8154.57 Mobile/15E148 Safari/604.1"
+}

@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
-	"github.com/bogdanfinn/fhttp/http2"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2"
 )
 
 // upgradeH2 opens a CONNECT tunnel on HTTP/2: extended CONNECT (RFC 8441)

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	utls "github.com/refraction-networking/utls"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
 // registerOrResolveError registers the profiles and resolves one of them,

@@ -19,7 +19,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 from chromium_brands import FIRST_GREASED, sec_ch_ua  # noqa: E402
 
-PRODUCT = {"chrome": ("Google Chrome", r"Chrome/(\d+)"), "edge": ("Microsoft Edge", r"Edg/(\d+)"),
+PRODUCT = {"chrome": ("Google Chrome", r"Chrome/(\d+)"), "edge": ("Microsoft Edge", r"EdgA?/(\d+)"),
            "opera": ("Opera", r"OPR/(\d+)")}
 
 

@@ -1,0 +1,13 @@
+{
+  "profile": "nike-app-android",
+  "oracle": "https://tls.browserleaks.com/json",
+  "ja4": [
+    "t13d1513h2_8daaf6152771_eca864cca44a"
+  ],
+  "ja3n": [
+    "b6c462146270c94ed8e339bcf4fff25f"
+  ],
+  "akamai": "1:4096;3:4294967295;4:16777216;5:16384;6:4294967295|15663105|0|m,p,a,s",
+  "recorded": "2026-12-14T16:17:10Z",
+  "user_agent": "okhttp/5.5.0"
+}

@@ -94,16 +94,16 @@ def test_an_explicit_fetch_on_a_profile_without_a_set_is_refused(server):
 def test_every_browser_profile_has_an_http1_set():
     """A profile without http1.order sends its HTTP/2 set over HTTP/1.1 with
     the case approximated and no Connection header — the gap Firefox 155 had."""
-    def on_okhttp(name: str) -> bool:
+    def on_http_library(name: str) -> bool:
         while name:
-            if name.startswith("okhttp"):
+            if name.startswith(("okhttp-", "httpx-", "nethttp-", "httpclient-")):
                 return True
             name = curlpro.get_profile(name).based_on
         return False
 
     missing = []
     for name in curlpro.list_profiles():
-        if on_okhttp(name):
+        if on_http_library(name):
             continue  # a library, measured over HTTP/2 only, and the apps on it
         with curlpro.Session(name) as s:
             h1 = [n.lower() for n in s.fingerprint().headers_http1]
@@ -121,7 +121,8 @@ def test_firefox_family_drops_te_over_http1_and_keeps_it_over_http2():
 
 
 def test_every_browser_profile_accepts_mode_fetch():
-    families = ("chrome-", "edge-", "firefox-", "tor-", "yandex-", "safari-")
+    families = ("chrome-", "edge-", "firefox-", "tor-", "yandex-", "safari-",
+                "vivaldi-", "brave-", "opera-", "samsung-", "webview-", "wkwebview-")
     for name in curlpro.list_profiles():
         if name.startswith(families):
             with curlpro.Session(name, mode="fetch") as s:

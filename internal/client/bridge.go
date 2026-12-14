@@ -4,7 +4,7 @@ import (
 	nethttp "net/http"
 	"strconv"
 
-	http "github.com/bogdanfinn/fhttp"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
 
 	"github.com/curlpro/curlpro/internal/h3"
 )

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
-	"github.com/bogdanfinn/fhttp/http2"
+	http "github.com/curlpro/curlpro/third_party/fhttp"
+	"github.com/curlpro/curlpro/third_party/fhttp/http2"
 )
 
 // h2Proxy is a proxy that speaks HTTP/2 and tunnels a real CONNECT: the

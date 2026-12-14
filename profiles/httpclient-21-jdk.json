@@ -1,0 +1,80 @@
+{
+  "name": "httpclient-21-jdk",
+  "tls": {
+    "raw_client_hello": "FgMDAbkBAAG1AwOwE4yeyykv86AWffm1lX7ecznyxje209JS2KcBteJAjSCCAXngHixXWjuroioF6TB4NGSFYh2ctT+Vf5XM0t77wgA+EwITARMDwCzAK8ypwDDMqMAvAJ/MqgCjAJ4AosAkwCjAI8AnAGsAagBnAEDACsAUwAnAEwA5ADgAMwAyAP8BAAEuAAAADgAMAAAJbG9jYWxob3N0AAUABQEAAAAAAAoAFgAUAB0AFwAYABkAHgEAAQEBAgEDAQQACwACAQAAEAAOAAwCaDIIaHR0cC8xLjEAEQAJAAcCAAQAAAAAABcAAAAjAAAADQAgAB4EAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAIAKwAFBAMEAwMALQACAQEAMgAmACQEAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAICAwIBAgIAMwBrAGkAHQAgRcBL01qOujJiplRfV27igiZRL4fkLeN806KcXa/CVU0AFwBBBI4MbQ+Tk2rlODtFhCy9dtBMNvpSwa7Ed7fMByWBCN/nOIdr92dIRl8Yo7NZbe1qseOgJYKfisbovImf+Xm4JDE=",
+    "signature_algorithms": [
+      1027,
+      1283,
+      1539,
+      2055,
+      2056,
+      2052,
+      2053,
+      2054,
+      2057,
+      2058,
+      2059,
+      1025,
+      1281,
+      1537,
+      1026
+    ],
+    "permute_extensions": false
+  },
+  "http1": {},
+  "http2": {
+    "settings": [
+      {
+        "id": 1,
+        "value": 16384
+      },
+      {
+        "id": 2,
+        "value": 0
+      },
+      {
+        "id": 3,
+        "value": 0
+      },
+      {
+        "id": 4,
+        "value": 16777216
+      },
+      {
+        "id": 5,
+        "value": 16384
+      },
+      {
+        "id": 6,
+        "value": 393216
+      }
+    ],
+    "connection_window_update": 33488897,
+    "pseudo_order": [
+      ":authority",
+      ":method",
+      ":path",
+      ":scheme"
+    ],
+    "stream_weight": 0
+  },
+  "http3": {},
+  "quic": {},
+  "headers": {
+    "user_agent": "Java-http-client/21.0.11",
+    "order": [
+      {
+        "key": "user-agent",
+        "value": ""
+      },
+      {
+        "key": "cookie",
+        "value": ""
+      }
+    ]
+  },
+  "websocket": {},
+  "client_hints": {},
+  "fetch": {},
+  "resources": {}
+}

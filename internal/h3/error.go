@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	quic "github.com/refraction-networking/uquic"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
 )
 
 // Error is returned from the round tripper (for HTTP clients)

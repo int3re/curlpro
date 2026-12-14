@@ -1,0 +1,287 @@
+[
+  {
+    "proto": "h2",
+    "method": "GET",
+    "host": "localhost:18453",
+    "path": "/json/detail",
+    "headers": [
+      ":authority: localhost:18453",
+      ":method: GET",
+      ":path: /json/detail",
+      ":scheme: https",
+      "user-agent: Java-http-client/21.0.11"
+    ],
+    "client_hello": "FgMDAbkBAAG1AwPU9aPtmNuoFfTyXasulHlRplDyk5xtnaRff7b2m2TUdSBTuItzPeDZ8uWxcZ64if87ydu15DpORZc4FpFFnr5qYQA+EwITARMDwCzAK8ypwDDMqMAvAJ/MqgCjAJ4AosAkwCjAI8AnAGsAagBnAEDACsAUwAnAEwA5ADgAMwAyAP8BAAEuAAAADgAMAAAJbG9jYWxob3N0AAUABQEAAAAAAAoAFgAUAB0AFwAYABkAHgEAAQEBAgEDAQQACwACAQAAEAAOAAwCaDIIaHR0cC8xLjEAEQAJAAcCAAQAAAAAABcAAAAjAAAADQAgAB4EAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAIAKwAFBAMEAwMALQACAQEAMgAmACQEAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAICAwIBAgIAMwBrAGkAHQAgh8Z7CFSqwqTXfFDGqme5OsmuPXKlgwPkBwCWythmZXoAFwBBBF3V0r6MRAyVheh7gR2uvZqAuZGmW3wE+oIMJ90ztdFMi1W+s6TEbMrXIC1sOlcxaTL4gy1/pXHoR+n9uWQNxds=",
+    "conn": 1,
+    "at_ms": 2236,
+    "hpack": [
+      "size=0",
+      "without:n1/H",
+      "indexed:2",
+      "without:n4/H",
+      "indexed:7",
+      "without:n58/H"
+    ],
+    "h2_priority": {
+      "flag": false,
+      "depends_on": 0,
+      "exclusive": false
+    },
+    "h2_stream": 1,
+    "h2_opening": [
+      {
+        "type": "SETTINGS",
+        "stream": 0,
+        "settings": [
+          "1:16384",
+          "2:0",
+          "3:0",
+          "4:16777216",
+          "5:16384",
+          "6:393216"
+        ]
+      },
+      {
+        "type": "WINDOW_UPDATE",
+        "stream": 0,
+        "increment": 33488897
+      },
+      {
+        "type": "HEADERS",
+        "stream": 1,
+        "flags": [
+          "END_STREAM",
+          "END_HEADERS"
+        ]
+      }
+    ]
+  },
+  {
+    "proto": "h2",
+    "method": "GET",
+    "host": "localhost:18453",
+    "path": "/json/detail",
+    "headers": [
+      ":authority: localhost:18453",
+      ":method: GET",
+      ":path: /json/detail",
+      ":scheme: https",
+      "user-agent: Java-http-client/21.0.11"
+    ],
+    "client_hello": "FgMDAbkBAAG1AwN3KwGBNowAmCl7/sU5a/viBSn1vB3AgjeAuOkoakazHyBA48iATsHYaaMX3mox1DTrk2YhBI6jdY7M3KehmKNj+wA+EwITARMDwCzAK8ypwDDMqMAvAJ/MqgCjAJ4AosAkwCjAI8AnAGsAagBnAEDACsAUwAnAEwA5ADgAMwAyAP8BAAEuAAAADgAMAAAJbG9jYWxob3N0AAUABQEAAAAAAAoAFgAUAB0AFwAYABkAHgEAAQEBAgEDAQQACwACAQAAEAAOAAwCaDIIaHR0cC8xLjEAEQAJAAcCAAQAAAAAABcAAAAjAAAADQAgAB4EAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAIAKwAFBAMEAwMALQACAQEAMgAmACQEAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAICAwIBAgIAMwBrAGkAHQAg5zQeGrvZXkiQyf8RVAXYCQeNcrOZmyI/Hvc/Uwlxxn0AFwBBBDeUrQe+NWRSb2lQtGqpF3rNAnGRfePNNxsKW3QeqVlF+O+J9PxH0H2iorFXHps89RNOgcxmPTK5c2TMsn8HplY=",
+    "conn": 2,
+    "at_ms": 2852,
+    "hpack": [
+      "size=0",
+      "without:n1/H",
+      "indexed:2",
+      "without:n5/H",
+      "indexed:7",
+      "without:n58/H"
+    ],
+    "h2_priority": {
+      "flag": false,
+      "depends_on": 0,
+      "exclusive": false
+    },
+    "h2_stream": 1,
+    "h2_opening": [
+      {
+        "type": "SETTINGS",
+        "stream": 0,
+        "settings": [
+          "1:16384",
+          "2:0",
+          "3:0",
+          "4:16777216",
+          "5:16384",
+          "6:393216"
+        ]
+      },
+      {
+        "type": "WINDOW_UPDATE",
+        "stream": 0,
+        "increment": 33488897
+      },
+      {
+        "type": "HEADERS",
+        "stream": 1,
+        "flags": [
+          "END_STREAM",
+          "END_HEADERS"
+        ]
+      }
+    ]
+  },
+  {
+    "proto": "h2",
+    "method": "GET",
+    "host": "localhost:18453",
+    "path": "/json/detail",
+    "headers": [
+      ":authority: localhost:18453",
+      ":method: GET",
+      ":path: /json/detail",
+      ":scheme: https",
+      "user-agent: Java-http-client/21.0.11"
+    ],
+    "client_hello": "FgMDAbkBAAG1AwMjdPT6wXp+xYklbpmcMdTwfhXc2EkZgLwWep2ziev/0CBakEVcktxbTm/KI+SBjShqx9aqBqP2+h3DsrLGqwzMtAA+EwITARMDwCzAK8ypwDDMqMAvAJ/MqgCjAJ4AosAkwCjAI8AnAGsAagBnAEDACsAUwAnAEwA5ADgAMwAyAP8BAAEuAAAADgAMAAAJbG9jYWxob3N0AAUABQEAAAAAAAoAFgAUAB0AFwAYABkAHgEAAQEBAgEDAQQACwACAQAAEAAOAAwCaDIIaHR0cC8xLjEAEQAJAAcCAAQAAAAAABcAAAAjAAAADQAgAB4EAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAIAKwAFBAMEAwMALQACAQEAMgAmACQEAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAICAwIBAgIAMwBrAGkAHQAggNmoVKmYVzU36q3kZPmHrRKl0dpSfojTHm7Q9f/+OGMAFwBBBFNsqcpiRBKBrqDNqK3ICM5tarx8/9qlGiYqd0iRPMpL7GST752Q/DrFYeNi3rWw7+T3plVqRwjLTJTf+kcwTGA=",
+    "conn": 3,
+    "at_ms": 3477,
+    "hpack": [
+      "size=0",
+      "without:n1/H",
+      "indexed:2",
+      "without:n4/H",
+      "indexed:7",
+      "without:n58/H"
+    ],
+    "h2_priority": {
+      "flag": false,
+      "depends_on": 0,
+      "exclusive": false
+    },
+    "h2_stream": 1,
+    "h2_opening": [
+      {
+        "type": "SETTINGS",
+        "stream": 0,
+        "settings": [
+          "1:16384",
+          "2:0",
+          "3:0",
+          "4:16777216",
+          "5:16384",
+          "6:393216"
+        ]
+      },
+      {
+        "type": "WINDOW_UPDATE",
+        "stream": 0,
+        "increment": 33488897
+      },
+      {
+        "type": "HEADERS",
+        "stream": 1,
+        "flags": [
+          "END_STREAM",
+          "END_HEADERS"
+        ]
+      }
+    ]
+  },
+  {
+    "proto": "h2",
+    "method": "GET",
+    "host": "localhost:18453",
+    "path": "/json/detail",
+    "headers": [
+      ":authority: localhost:18453",
+      ":method: GET",
+      ":path: /json/detail",
+      ":scheme: https",
+      "user-agent: Java-http-client/21.0.11"
+    ],
+    "client_hello": "FgMDAbkBAAG1AwP9sqJGrmkt4RIF8utwio3heeNPvQktAKP2DjQAwS1XqyA6oVRiYbJJrE/vcABJ2whx76pis254jDrL1ZsgZzR9uQA+EwITARMDwCzAK8ypwDDMqMAvAJ/MqgCjAJ4AosAkwCjAI8AnAGsAagBnAEDACsAUwAnAEwA5ADgAMwAyAP8BAAEuAAAADgAMAAAJbG9jYWxob3N0AAUABQEAAAAAAAoAFgAUAB0AFwAYABkAHgEAAQEBAgEDAQQACwACAQAAEAAOAAwCaDIIaHR0cC8xLjEAEQAJAAcCAAQAAAAAABcAAAAjAAAADQAgAB4EAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAIAKwAFBAMEAwMALQACAQEAMgAmACQEAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAICAwIBAgIAMwBrAGkAHQAglPTTDONjM3RyPm4C5nBys4BeW03rTgBYNTdR4zKbRyAAFwBBBNMi5HQol+XgtRqPOii4OH6eSIYacOFa8TalVt+s7XrVxPCKhfFiozCnINwF6xVm1HvG5SB8Z4uVXRH4VnPbGSc=",
+    "conn": 4,
+    "at_ms": 4144,
+    "hpack": [
+      "size=0",
+      "without:n1/H",
+      "indexed:2",
+      "without:n4/H",
+      "indexed:7",
+      "without:n58/H"
+    ],
+    "h2_priority": {
+      "flag": false,
+      "depends_on": 0,
+      "exclusive": false
+    },
+    "h2_stream": 1,
+    "h2_opening": [
+      {
+        "type": "SETTINGS",
+        "stream": 0,
+        "settings": [
+          "1:16384",
+          "2:0",
+          "3:0",
+          "4:16777216",
+          "5:16384",
+          "6:393216"
+        ]
+      },
+      {
+        "type": "WINDOW_UPDATE",
+        "stream": 0,
+        "increment": 33488897
+      },
+      {
+        "type": "HEADERS",
+        "stream": 1,
+        "flags": [
+          "END_STREAM",
+          "END_HEADERS"
+        ]
+      }
+    ]
+  },
+  {
+    "proto": "h2",
+    "method": "GET",
+    "host": "localhost:18453",
+    "path": "/json/detail",
+    "headers": [
+      ":authority: localhost:18453",
+      ":method: GET",
+      ":path: /json/detail",
+      ":scheme: https",
+      "user-agent: Java-http-client/21.0.11"
+    ],
+    "client_hello": "FgMDAbkBAAG1AwMPBbgFgnX6glzGxLwXUBXDyZc20C7fWIHzua2hROOhhiCCUmSC51pWvDYHptcdc/dNjJoCkIx6BzMpaqFJBReUDAA+EwITARMDwCzAK8ypwDDMqMAvAJ/MqgCjAJ4AosAkwCjAI8AnAGsAagBnAEDACsAUwAnAEwA5ADgAMwAyAP8BAAEuAAAADgAMAAAJbG9jYWxob3N0AAUABQEAAAAAAAoAFgAUAB0AFwAYABkAHgEAAQEBAgEDAQQACwACAQAAEAAOAAwCaDIIaHR0cC8xLjEAEQAJAAcCAAQAAAAAABcAAAAjAAAADQAgAB4EAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAIAKwAFBAMEAwMALQACAQEAMgAmACQEAwUDBgMIBwgICAQIBQgGCAkICggLBAEFAQYBBAICAwIBAgIAMwBrAGkAHQAgCs1gtErVEZ4fxyibTNYzkVIqM3J4eq+RDXmIqGSjE3MAFwBBBCoNIh06K/zUF6MPHGB0OB1YiGJGn3Val8m/6ebSYwxOuttTXGrUCM2iYQeGfznV/UbheAWR6XeP77gqBtmYMD4=",
+    "conn": 5,
+    "at_ms": 4756,
+    "hpack": [
+      "size=0",
+      "without:n1/H",
+      "indexed:2",
+      "without:n4/H",
+      "indexed:7",
+      "without:n58/H"
+    ],
+    "h2_priority": {
+      "flag": false,
+      "depends_on": 0,
+      "exclusive": false
+    },
+    "h2_stream": 1,
+    "h2_opening": [
+      {
+        "type": "SETTINGS",
+        "stream": 0,
+        "settings": [
+          "1:16384",
+          "2:0",
+          "3:0",
+          "4:16777216",
+          "5:16384",
+          "6:393216"
+        ]
+      },
+      {
+        "type": "WINDOW_UPDATE",
+        "stream": 0,
+        "increment": 33488897
+      },
+      {
+        "type": "HEADERS",
+        "stream": 1,
+        "flags": [
+          "END_STREAM",
+          "END_HEADERS"
+        ]
+      }
+    ]
+  }
+]

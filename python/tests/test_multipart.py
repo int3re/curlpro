@@ -11,28 +11,14 @@ it, as the old alphabet allowed) comes back as an empty form.
 from __future__ import annotations
 
 import re
-import socket
-from pathlib import Path
 
 import pytest
 
 import curlpro
 
-REPO = Path(__file__).resolve().parents[2]
 URL = "https://httpbin.org/post"
 
-
-def _online() -> bool:
-    try:
-        with socket.create_connection(("httpbin.org", 443), timeout=5):
-            return True
-    except OSError:
-        return False
-
-
-# Goes to the internet: the network marker keeps these out of the main
-# run, so an outage of someone else's service does not read as a bug here.
-pytestmark = [pytest.mark.network, pytest.mark.skipif(not _online(), reason="no access to httpbin.org")]
+pytestmark = pytest.mark.network
 
 
 def _json(resp):
@@ -44,24 +30,19 @@ def _json(resp):
     return resp.json()
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _profiles():
-    curlpro.load_profiles(REPO / "profiles")
-
-
-def test_fields_only():
+def test_fields_only(httpbin):
     with curlpro.Session() as s:
         got = _json(s.post(URL, fields={"a": "1", "b": "two"}))
     assert got["form"] == {"a": "1", "b": "two"}
 
 
-def test_file_upload():
+def test_file_upload(httpbin):
     with curlpro.Session() as s:
         got = _json(s.post(URL, files={"doc": ("note.txt", b"hello")}))
     assert got["files"]["doc"] == "hello"
 
 
-def test_binary_file_survives_roundtrip():
+def test_binary_file_survives_roundtrip(httpbin):
     """Binary content must not be damaged on the way."""
     blob = bytes(range(256)) * 8
     with curlpro.Session() as s:
@@ -71,7 +52,7 @@ def test_binary_file_survives_roundtrip():
     assert got["files"]
 
 
-def test_fields_and_files_together():
+def test_fields_and_files_together(httpbin):
     with curlpro.Session() as s:
         got = _json(s.post(
             URL,
@@ -82,14 +63,14 @@ def test_fields_and_files_together():
     assert got["files"]["doc"] == "body"
 
 
-def test_chrome_boundary_style():
+def test_chrome_boundary_style(httpbin):
     with curlpro.Session("chrome-151-windows") as s:
         ct = _json(s.post(URL, fields={"a": "1"}))["headers"]["Content-Type"]
     boundary = ct.split("boundary=")[1]
     assert re.fullmatch(r"----WebKitFormBoundary[A-Za-z0-9]{16}", boundary), boundary
 
 
-def test_firefox_boundary_style():
+def test_firefox_boundary_style(httpbin):
     with curlpro.Session("firefox-144-macos") as s:
         got = _json(s.post(URL, fields={"a": "1"}))
     boundary = got["headers"]["Content-Type"].split("boundary=")[1]
@@ -97,7 +78,7 @@ def test_firefox_boundary_style():
     assert got["form"] == {"a": "1"}
 
 
-def test_firefox_before_135_boundary_style():
+def test_firefox_before_135_boundary_style(httpbin):
     with curlpro.Session("firefox-133-windows") as s:
         got = _json(s.post(URL, fields={"a": "1"}))
     boundary = got["headers"]["Content-Type"].split("boundary=")[1]
@@ -105,7 +86,7 @@ def test_firefox_before_135_boundary_style():
     assert got["form"] == {"a": "1"}
 
 
-def test_boundary_is_unique_per_request():
+def test_boundary_is_unique_per_request(httpbin):
     with curlpro.Session() as s:
         first = _json(s.post(URL, fields={"a": "1"}))["headers"]["Content-Type"]
         second = _json(s.post(URL, fields={"a": "1"}))["headers"]["Content-Type"]

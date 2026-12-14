@@ -39,9 +39,9 @@ import (
 	"sync"
 	"time"
 
-	quic "github.com/refraction-networking/uquic"
-	"github.com/refraction-networking/uquic/quicvarint"
-	utls "github.com/refraction-networking/utls"
+	quic "github.com/curlpro/curlpro/third_party/uquic"
+	"github.com/curlpro/curlpro/third_party/uquic/quicvarint"
+	utls "github.com/curlpro/curlpro/third_party/utls"
 
 	"github.com/curlpro/curlpro/internal/h3"
 )
