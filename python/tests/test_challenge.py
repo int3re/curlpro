@@ -472,10 +472,11 @@ def test_the_discrete_gpu_is_another_real_identity(stand):
     from curlpro.browser import Chrome
 
     seen = []
-    # Hosted Linux runners have no pair of physical GPUs. Exercise two
-    # actual software renderers there, with the same page and assertions.
+    # Hosted Linux runners have no pair of physical GPUs. Compare two real
+    # software renderers and repeat the first one to check reproducibility.
     software = os.environ.get("CURLPRO_TEST_RENDERERS") == "software"
-    for gpu in ("", "high-performance"):
+    choices = ("", "high-performance", "") if software else ("", "high-performance")
+    for gpu in choices:
         args = ()
         if software:
             backend = "swiftshader" if gpu else "gl"
@@ -487,11 +488,20 @@ def test_the_discrete_gpu_is_another_real_identity(stand):
                     break
                 time.sleep(0.05)
         seen.append(stand.fingerprints[n])
-    default, discrete = seen
+    default, discrete = seen[:2]
     if software:
+        assert default == seen[2]
         assert "none" not in (default["webgl"], discrete["webgl"]), seen
         assert default["webgl"] != discrete["webgl"], seen
-    elif default["webgl"] == discrete["webgl"]:
+        # Mesa and SwiftShader expose their own WebGL extension sets.
+        # Neither the renderer nor its capabilities may affect other fields.
+        assert default["webglExtensions"] > 0 and discrete["webglExtensions"] > 0
+        graphics = {"webgl", "webglExtensions"}
+        assert {k: v for k, v in default.items() if k not in graphics} == {
+            k: v for k, v in discrete.items() if k not in graphics
+        }
+        return
+    if default["webgl"] == discrete["webgl"]:
         pytest.skip(f"one GPU here: {default['webgl']}")
     assert {k for k in default if default[k] != discrete.get(k)} == {"webgl"}
 
