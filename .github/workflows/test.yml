@@ -190,12 +190,12 @@ jobs:
       # tests — synchronous and asynchronous alike — skip quietly, and that is
       # exactly the path where a C memory lifetime bug once hid.
       - name: install
-        run: pip install pytest websockets ./python
+        run: python -m pip install pytest pytest-asyncio websockets ./python
 
       - name: tests
         env:
           CURLPRO_LIBRARY: ${{ github.workspace }}/dist/libcurlpro.so
-        run: cd python && python -m pytest tests -q --tb=short -m "not network"
+        run: cd python && python -m pytest tests -q -rs --tb=short -m "not network"
 
   # Python without the GIL (3.14t). The package is ctypes and pure Python, so
   # the py3-none wheel installs there as it is; what this job checks is that
@@ -224,7 +224,7 @@ jobs:
         run: CGO_ENABLED=1 go build -buildmode=c-shared -o dist/libcurlpro.so ./lib
 
       - name: install
-        run: pip install pytest websockets ./python
+        run: python -m pip install pytest pytest-asyncio websockets ./python
 
       # No PYTHON_GIL here: the question is whether the GIL stays off by
       # itself once the package is imported.
@@ -241,7 +241,7 @@ jobs:
         env:
           PYTHON_GIL: "0"
           CURLPRO_LIBRARY: ${{ github.workspace }}/dist/libcurlpro.so
-        run: cd python && python -m pytest tests -q --tb=short -m "not network"
+        run: cd python && python -m pytest tests -q -rs --tb=short -m "not network"
 
       - name: scaling
         env:
@@ -309,9 +309,9 @@ jobs:
         run: CGO_ENABLED=1 go build -buildmode=c-shared -o dist/libcurlpro.so ./lib
 
       - name: install
-        run: pip install pytest websockets ./python
+        run: python -m pip install pytest pytest-asyncio websockets ./python
 
       - name: tests
         env:
           CURLPRO_LIBRARY: ${{ github.workspace }}/dist/libcurlpro.so
-        run: cd python && python -m pytest tests -q --tb=short -m network
+        run: cd python && python -m pytest tests -q -rs --tb=short -m network
