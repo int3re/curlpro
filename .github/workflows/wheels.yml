@@ -52,7 +52,7 @@ jobs:
             goarch: amd64
             lib: libcurlpro.dylib
             plat: macosx_13_0_x86_64
-          - os: macos-latest
+          - os: macos-15
             goarch: arm64
             lib: libcurlpro.dylib
             plat: macosx_13_0_arm64

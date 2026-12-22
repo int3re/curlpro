@@ -22,7 +22,7 @@ jobs:
           - { os: ubuntu-latest, plat: linux-x64, lib: libcurlpro.so }
           - { os: ubuntu-24.04-arm, plat: linux-arm64, lib: libcurlpro.so }
           - { os: macos-15-intel, plat: darwin-x64, lib: libcurlpro.dylib }
-          - { os: macos-latest, plat: darwin-arm64, lib: libcurlpro.dylib }
+          - { os: macos-15, plat: darwin-arm64, lib: libcurlpro.dylib }
           - { os: windows-latest, plat: win32-x64, lib: curlpro.dll }
           - { os: windows-11-arm, plat: win32-arm64, lib: curlpro.dll, llvm_mingw: "20261020" }
     runs-on: ${{ matrix.os }}
