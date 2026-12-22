@@ -116,6 +116,10 @@ func (s *Session) partition(spec dialSpec, r *Request, u *url.URL) dialSpec {
 			spec.site += "|frame"
 		}
 	}
+	_, nav := s.topLevel(r, u)
+	if k := s.explicitCookiePartition(r, nav); k != nil && k.key() != "" {
+		spec.site = "cookie-context:" + k.key()
+	}
 	return spec
 }
 

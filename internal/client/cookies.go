@@ -97,7 +97,22 @@ func (l *cookieLog) changes() []CookieChange {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return append([]CookieChange(nil), l.list...)
+	out := append([]CookieChange(nil), l.list...)
+	for i := range out {
+		if out[i].PartitionKey != nil {
+			k := *out[i].PartitionKey
+			out[i].PartitionKey = &k
+		}
+		if out[i].Before != nil {
+			c := *out[i].Before
+			if c.PartitionKey != nil {
+				k := *c.PartitionKey
+				c.PartitionKey = &k
+			}
+			out[i].Before = &c
+		}
+	}
+	return out
 }
 
 // UndoCookies reverts changes a request logged, last first.

@@ -95,13 +95,7 @@ func (c Cookie) partitionIndex() string {
 // or when a caller owns an opaque context. Navigation ignores inherited
 // context, but an explicit request key can model a nonced navigation.
 func (s *Session) cookiePartitionFor(r *Request, u, top *url.URL, nav bool) *CookiePartitionKey {
-	k := s.opts.CookiePartition
-	if nav {
-		k = nil
-	}
-	if r != nil && r.CookiePartition != nil {
-		k = r.CookiePartition
-	}
+	k := s.explicitCookiePartition(r, nav)
 	if k != nil && k.key() != "" {
 		out, _ := k.normalized() // validated before the request
 		return out
@@ -109,4 +103,17 @@ func (s *Session) cookiePartitionFor(r *Request, u, top *url.URL, nav bool) *Coo
 	p := s.cookiePolicy()
 	cross := p != nil && p.Partitioning != profile.PartitionThirdParty && s.thirdParty(p, r, u, top, nav)
 	return &CookiePartitionKey{TopLevelSite: schemefulSite(top), HasCrossSiteAncestor: cross}
+}
+
+// explicitCookiePartition is also used to isolate connection and cache state
+// when the caller provides a context independent of the visible page URLs.
+func (s *Session) explicitCookiePartition(r *Request, nav bool) *CookiePartitionKey {
+	k := s.opts.CookiePartition
+	if nav {
+		k = nil
+	}
+	if r != nil && r.CookiePartition != nil {
+		k = r.CookiePartition
+	}
+	return k
 }

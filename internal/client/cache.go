@@ -528,10 +528,14 @@ func (s *Session) ClearCache() {
 // the page's otherwise) and the URL without its fragment. Both browsers key their cache by the top-level site:
 // a stylesheet cached under one site was fetched anew under another.
 func (s *Session) cacheKey(r *Request, u *url.URL) string {
-	top := s.topLevelFor(r, u)
+	top, nav := s.topLevel(r, u)
+	partition := schemefulSite(top)
+	if k := s.explicitCookiePartition(r, nav); k != nil && k.key() != "" {
+		partition = "cookie-context:" + k.key()
+	}
 	clean := *u
 	clean.Fragment, clean.RawFragment = "", ""
-	return schemefulSite(top) + " " + clean.String()
+	return partition + " " + clean.String()
 }
 
 // cacheMode is the request's cache mode, validated.

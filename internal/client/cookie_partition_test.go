@@ -84,3 +84,26 @@ func TestCookiePartitionValidation(t *testing.T) {
 		t.Fatal("conflicting legacy/new keys accepted")
 	}
 }
+
+func TestExplicitCookieContextsIsolateOtherState(t *testing.T) {
+	s := auditSessionProfile(t, "chrome-154-windows", Options{Cookies: true})
+	u, _ := url.Parse("https://a.test/x")
+	caches, pools := map[string]bool{}, map[string]bool{}
+	for _, k := range []*CookiePartitionKey{{TopLevelSite: "https://a.test"}, {TopLevelSite: "https://a.test", HasCrossSiteAncestor: true}, {OpaqueID: "one"}, {OpaqueID: "two"}} {
+		r := &Request{URL: u.String(), Mode: ModeFetch, CookiePartition: k, cookieLog: &cookieLog{}}
+		cache, pool := s.cacheKey(r, u), s.partition(dialSpec{}, r, u).site
+		if caches[cache] || pools[pool] {
+			t.Fatal("explicit contexts share cache or connections")
+		}
+		caches[cache], pools[pool] = true, true
+		s.storeCookies(r, u, parseSetCookies([]string{"same=1; Path=/; Secure; SameSite=None; Partitioned"}))
+		changes := r.cookieLog.changes()
+		changes[0].PartitionKey.OpaqueID = "mutated"
+		if got := s.cookieHeader(r, u); got != "same=1" {
+			t.Fatal("caller mutated live cookie key", got)
+		}
+		if r.cookieLog.changes()[0].PartitionKey.OpaqueID == "mutated" {
+			t.Fatal("caller mutated rollback key")
+		}
+	}
+}
