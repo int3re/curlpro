@@ -30,7 +30,10 @@ type Redirect struct {
 	// back what each hop said, not only where it pointed: a Set-Cookie, a
 	// Retry-After or an anti-bot's mark on an intermediate 302 was otherwise
 	// gone by the time the last response arrived, and only the jar remembered.
-	Headers map[string][]string `json:"headers,omitempty"`
+	Headers        map[string][]string `json:"headers,omitempty"`
+	RawHeaders     [][2]string         `json:"headers_raw,omitempty"`
+	RequestHeaders [][2]string         `json:"request_headers,omitempty"`
+	Proto          string              `json:"proto,omitempty"`
 }
 
 type Stream struct {
@@ -39,9 +42,10 @@ type Stream struct {
 	// RawHeaders is the header block as it came off the wire: names in the
 	// server's case and order, a repeated field once per line. nil for a
 	// response that did not come off the wire (the cache's).
-	RawHeaders [][2]string
-	Proto      string
-	URL        string
+	RawHeaders     [][2]string
+	RequestHeaders [][2]string
+	Proto          string
+	URL            string
 	// History holds the intermediate responses, first to last.
 	History []Redirect
 	// Preflights are the CORS preflights sent before the request and its
@@ -330,6 +334,10 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 
 		current.interim = &interimLog{notify: current.OnInterim}
 		current.hop = &hopRecord{}
+		current.requestHeaders = nil
+		if current.CaptureRequestHeaders {
+			current.requestHeaders = new(requestHeaderLog)
+		}
 		resp, cancel, used, err := s.sendCached(&current, deadline)
 		if err != nil {
 			// A network error: send() has already thrown the connection out of the
@@ -345,17 +353,18 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 		// The response is kept whole: if the attempts run out, it goes to the caller.
 		if policy.attempts() > 0 && r.BodyStream == nil && policy.allowsStatus(resp.StatusCode) {
 			held := &Stream{
-				Status:     resp.StatusCode,
-				Headers:    resp.Header,
-				RawHeaders: resp.RawHeader,
-				Proto:      resp.Proto,
-				URL:        current.URL,
-				History:    history,
-				Preflights: preflights,
-				body:       resp.Body,
-				cancel:     cancel,
-				conn:       used,
-				sess:       s,
+				Status:         resp.StatusCode,
+				Headers:        resp.Header,
+				RawHeaders:     resp.RawHeader,
+				RequestHeaders: current.requestHeaders.fields(),
+				Proto:          resp.Proto,
+				URL:            current.URL,
+				History:        history,
+				Preflights:     preflights,
+				body:           resp.Body,
+				cancel:         cancel,
+				conn:           used,
+				sess:           s,
 			}
 			return nil, attemptOutcome{retryable: true, header: resp, stream: held},
 				fmt.Errorf("server returned %s", resp.Status)
@@ -373,10 +382,13 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 				case err == nil:
 					next = target
 					history = append(history, Redirect{
-						Status:   resp.StatusCode,
-						URL:      current.URL,
-						Location: location,
-						Headers:  resp.Header.Clone(),
+						Status:         resp.StatusCode,
+						URL:            current.URL,
+						Location:       location,
+						Headers:        resp.Header.Clone(),
+						RawHeaders:     append([][2]string(nil), resp.RawHeader...),
+						RequestHeaders: current.requestHeaders.fields(),
+						Proto:          resp.Proto,
 					})
 				case errors.Is(err, errRedirectUnsupported):
 					// The hop is impossible for us rather than by protocol: the
@@ -395,22 +407,23 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 			// header stays, so decompressing again would fall apart on a signature
 			// mismatch.
 			return &Stream{
-				Status:     resp.StatusCode,
-				Headers:    resp.Header,
-				RawHeaders: resp.RawHeader,
-				Proto:      resp.Proto,
-				URL:        current.URL,
-				History:    history,
-				Preflights: preflights,
-				Cache:      cacheOutcome(resp.Body),
-				Interim:    current.interim.entries(),
-				Conn:       hopConn,
-				Timing:     hopTiming,
-				body:       idleBodyFor(resp.Body, s.idleTimeout(r), cancel),
-				resp:       resp,
-				cancel:     cancel,
-				conn:       used,
-				sess:       s,
+				Status:         resp.StatusCode,
+				Headers:        resp.Header,
+				RawHeaders:     resp.RawHeader,
+				RequestHeaders: current.requestHeaders.fields(),
+				Proto:          resp.Proto,
+				URL:            current.URL,
+				History:        history,
+				Preflights:     preflights,
+				Cache:          cacheOutcome(resp.Body),
+				Interim:        current.interim.entries(),
+				Conn:           hopConn,
+				Timing:         hopTiming,
+				body:           idleBodyFor(resp.Body, s.idleTimeout(r), cancel),
+				resp:           resp,
+				cancel:         cancel,
+				conn:           used,
+				sess:           s,
 			}, attemptOutcome{}, nil
 		}
 

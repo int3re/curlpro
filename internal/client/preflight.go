@@ -32,9 +32,12 @@ import (
 // Preflight is a CORS preflight the session sent before a request, as the
 // caller sees it on the response.
 type Preflight struct {
-	URL     string              `json:"url"`
-	Status  int                 `json:"status"`
-	Headers map[string][]string `json:"headers"`
+	URL            string              `json:"url"`
+	Status         int                 `json:"status"`
+	Headers        map[string][]string `json:"headers"`
+	RawHeaders     [][2]string         `json:"headers_raw,omitempty"`
+	RequestHeaders [][2]string         `json:"request_headers,omitempty"`
+	Proto          string              `json:"proto,omitempty"`
 	// Cached says no OPTIONS went out: an earlier answer, within its
 	// Access-Control-Max-Age, still covered the method and the headers —
 	// which is why a browser does not preflight every request either.
@@ -355,6 +358,9 @@ func (s *Session) preflight(r *Request, u *url.URL, unsafe []string, deadline ti
 	}
 
 	pf := s.preflightRequest(r, unsafe)
+	if r.CaptureRequestHeaders {
+		pf.requestHeaders = new(requestHeaderLog)
+	}
 	resp, cancel, used, err := s.send(&pf, deadline)
 	if err != nil {
 		return Preflight{}, fmt.Errorf("CORS preflight for %s %s: %w", method, u, err)
@@ -367,7 +373,8 @@ func (s *Session) preflight(r *Request, u *url.URL, unsafe []string, deadline ti
 	}
 	s.release(used)
 
-	info := Preflight{URL: u.String(), Status: resp.StatusCode, Headers: resp.Header}
+	info := Preflight{URL: u.String(), Status: resp.StatusCode, Headers: resp.Header,
+		RawHeaders: resp.RawHeader, RequestHeaders: pf.requestHeaders.fields(), Proto: resp.Proto}
 	if reason := corsCheck(resp, origin, credentials, method, unsafe); reason != "" {
 		return info, &CORSError{Method: method, URL: u.String(), Reason: reason,
 			Status: resp.StatusCode, Headers: resp.Header}

@@ -323,6 +323,13 @@ type Request struct {
 	Headers map[string]string
 	Body    []byte
 
+	// CaptureRequestHeaders retains the fields actually encoded by the
+	// transport, including Cookie and HTTP/2 or HTTP/3 pseudo-headers.
+	// They are returned on Response/Stream and each redirect/preflight.
+	// Disabled by default; cache hits have no outgoing header block.
+	CaptureRequestHeaders bool
+	requestHeaders        *requestHeaderLog
+
 	// H2Priority, when set, is this request's priority in its HTTP/2
 	// HEADERS frame, in place of the profile's stream_weight and
 	// stream_exclusive: Chrome gives every resource type its own weight (256
@@ -952,10 +959,11 @@ type Response struct {
 	Status  int
 	Headers map[string][]string
 	// RawHeaders is the header block as it came (Stream.RawHeaders).
-	RawHeaders [][2]string
-	Body       []byte
-	Proto      string
-	URL        string // the final URL after redirects
+	RawHeaders     [][2]string
+	RequestHeaders [][2]string
+	Body           []byte
+	Proto          string
+	URL            string // the final URL after redirects
 	// History holds the redirects that were followed, first to last.
 	History []Redirect
 	// Preflights are the CORS preflights sent (or found cached) before the
@@ -1358,21 +1366,22 @@ func (s *Session) Do(r *Request) (*Response, error) {
 			limit))
 	}
 	return &Response{
-		History:       stream.History,
-		Preflights:    stream.Preflights,
-		Status:        stream.Status,
-		Headers:       stream.Headers,
-		RawHeaders:    stream.RawHeaders,
-		Body:          data,
-		Proto:         stream.Proto,
-		URL:           stream.URL,
-		CookieChanges: stream.CookieChanges,
-		Cache:         stream.Cache,
-		Trailers:      stream.Trailers(),
-		TrailersRaw:   stream.RawTrailers(),
-		Interim:       stream.Interim,
-		Conn:          stream.Conn,
-		Timing:        bodyTiming(stream.Timing, time.Since(headersAt)),
+		History:        stream.History,
+		Preflights:     stream.Preflights,
+		Status:         stream.Status,
+		Headers:        stream.Headers,
+		RawHeaders:     stream.RawHeaders,
+		RequestHeaders: stream.RequestHeaders,
+		Body:           data,
+		Proto:          stream.Proto,
+		URL:            stream.URL,
+		CookieChanges:  stream.CookieChanges,
+		Cache:          stream.Cache,
+		Trailers:       stream.Trailers(),
+		TrailersRaw:    stream.RawTrailers(),
+		Interim:        stream.Interim,
+		Conn:           stream.Conn,
+		Timing:         bodyTiming(stream.Timing, time.Since(headersAt)),
 	}, nil
 }
 

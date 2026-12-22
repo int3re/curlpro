@@ -631,7 +631,9 @@ func (r *Request) write(w io.Writer, usingProxy bool, extraHeaders Header, waitF
 	if err != nil {
 		return err
 	}
-	err = tw.addHeaders(&r.Header, trace)
+	// These fields are traced by Header.write below, in their wire position.
+	// Tracing their insertion too reports Content-Length and Trailer twice.
+	err = tw.addHeaders(&r.Header, nil)
 	if err != nil {
 		return err
 	}

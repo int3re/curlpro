@@ -95,6 +95,7 @@ func (s *Session) send(r *Request, deadline time.Time) (*http.Response, context.
 		r.interim = &interimLog{notify: r.OnInterim}
 	}
 	req = req.WithContext(withInterim(req.Context(), r.interim))
+	req = req.WithContext(withRequestHeaders(req.Context(), r.requestHeaders))
 
 	// ResponseTimeout bounds the wait for the response headers only. It is a
 	// timer that cancels the request if nothing has arrived by then, and is
