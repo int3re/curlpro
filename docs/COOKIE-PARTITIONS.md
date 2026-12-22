@@ -33,11 +33,12 @@ Opaque contexts use `{"opaque_id":"application-context-123",
 "has_cross_site_ancestor":true}` instead of a site. Each unrelated context
 must have a different identifier. Opaque keys never match automatic site
 selection. This ID belongs to the application; it does not reconstruct a
-Chromium nonce. Chromium exports only `partitionKeyOpaque=true` for a
-non-serializable key, so that export alone cannot establish which records
+Chromium nonce. Chromium exports only an optional `partitionKeyOpaque` flag for a
+non-serializable key (`false` can mean a hidden nonce), so that export alone cannot establish which records
 share a browser partition. A consumer must retain them separately instead
 of assigning every opaque cookie to one common partition.
 
+Explicit contexts also isolate the HTTP cache and connection pool.
 JSON exports, snapshots and cookie rollback retain the full key. Netscape
 exports omit all partitioned cookies because that format cannot represent
 their scope. Python 0.42 requires a native library of at least 0.42 so an
