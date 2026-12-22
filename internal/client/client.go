@@ -330,6 +330,15 @@ type Request struct {
 	CaptureRequestHeaders bool
 	requestHeaders        *requestHeaderLog
 
+	// OnExchange reports each HTTP exchange in order, including exchanges
+	// discarded by retries. It runs synchronously. Treat all data as read-only.
+	// The final body remains with the returned stream.
+	OnExchange func(Exchange)
+	// TraceBodyLimit opts into reading otherwise discarded intermediate
+	// bodies up to this many bytes. Zero retains the normal drain policy.
+	TraceBodyLimit int64
+	trace          *exchangeTrace
+
 	// H2Priority, when set, is this request's priority in its HTTP/2
 	// HEADERS frame, in place of the profile's stream_weight and
 	// stream_exclusive: Chrome gives every resource type its own weight (256

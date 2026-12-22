@@ -30,7 +30,7 @@ import (
 
 // Version is the library version the profiles are checked against. It is kept
 // equal to Version in lib/curlpro.go (the C ABI version); a test enforces it.
-const Version = "0.42.1"
+const Version = "0.42.2"
 
 // The client types. They are aliases, so their methods and fields are the
 // ones documented in internal/client.
@@ -41,6 +41,8 @@ type (
 	// Options configures a session; see DefaultOptions for the browser's.
 	Options            = client.Options
 	Request            = client.Request
+	Exchange           = client.Exchange
+	WebSocketEvent     = client.WebSocketEvent
 	Response           = client.Response
 	Redirect           = client.Redirect
 	Preflight          = client.Preflight

@@ -52,11 +52,18 @@ func TestCriticalCHRetriesImmediately(t *testing.T) {
 		DefaultHeaders: true, ForceHTTP1: true, Device: "Pixel 7",
 	})
 
-	if _, err := s.Do(&Request{Method: "GET", URL: auditURL(srv, "/")}); err != nil {
+	var exchanges []Exchange
+	if _, err := s.Do(&Request{Method: "GET", URL: auditURL(srv, "/"),
+		OnExchange: func(e Exchange) { exchanges = append(exchanges, e) }}); err != nil {
 		t.Fatal(err)
 	}
 	if len(models) != 2 {
 		t.Fatalf("the server received %d requests, expected 2 (a Critical-CH repeat)", len(models))
+	}
+	if len(exchanges) != 2 || exchanges[0].Kind != "critical-ch" || exchanges[1].Kind != "response" ||
+		len(capturedValues(exchanges[0].RequestHeaders, "Sec-CH-UA-Model")) != 0 ||
+		len(capturedValues(exchanges[1].RequestHeaders, "Sec-CH-UA-Model")) != 1 {
+		t.Fatal("trace does not distinguish the original navigation and its restart")
 	}
 	if models[0] != "" || models[1] != `"Pixel 7"` {
 		t.Errorf("got %q and %q, expected empty and \"Pixel 7\"", models[0], models[1])

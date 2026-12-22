@@ -63,8 +63,9 @@ type Message struct {
 
 // WebSocket is an established connection.
 type WebSocket struct {
-	conn net.Conn
-	br   *bufio.Reader
+	conn  net.Conn
+	br    *bufio.Reader
+	trace func(WebSocketEvent)
 
 	// Writing is serialised: two concurrent messages would interleave frames.
 	writeMx sync.Mutex
@@ -81,8 +82,28 @@ type WebSocket struct {
 	deflate *permessageDeflate
 }
 
+// WebSocketEvent reports the upgrade, each frame (including control and
+// continuation frames), decoded fragmented/compressed messages and errors.
+// Frame payloads are unmasked and still compressed when RSV1 is set.
+type WebSocketEvent struct {
+	Kind                        string // handshake, frame, message, error
+	Handshake                   *Response
+	Outgoing, FIN, RSV1, Masked bool
+	Opcode                      byte
+	Payload                     []byte
+	CloseCode                   uint16
+	CloseReason                 string
+	BodyIncomplete              bool
+	Err                         error
+}
+
 // WebSocketOptions configure the connection.
 type WebSocketOptions struct {
+	// OnTrace runs synchronously on the reader or writer. It must not
+	// re-enter the socket. Copy borrowed payloads before retaining them.
+	OnTrace func(WebSocketEvent)
+	// TraceBodyLimit enables capture of rejected upgrade response bodies.
+	TraceBodyLimit int64
 	// Headers are added to the handshake on top of the profile headers.
 	Headers map[string]string
 	// Subprotocols are advertised in Sec-WebSocket-Protocol.
@@ -114,7 +135,19 @@ var errWSClosed = errors.New("connection closed")
 // so no TLS fingerprint, but the HTTP/1.1 handshake still carries the
 // profile's header order and case — which is all a cleartext peer can see
 // anyway. Refusing it would only push the caller onto a second HTTP client.
-func (s *Session) DialWebSocket(rawURL string, opts WebSocketOptions) (*WebSocket, error) {
+func (s *Session) DialWebSocket(rawURL string, opts WebSocketOptions) (_ *WebSocket, resultErr error) {
+	var capture *requestHeaderLog
+	var upgrade *Response
+	var interim *interimLog
+	var incomplete bool
+	if opts.OnTrace != nil {
+		capture, interim = new(requestHeaderLog), new(interimLog)
+		upgrade = &Response{URL: rawURL, Proto: "HTTP/1.1"}
+		defer func() {
+			upgrade.RequestHeaders, upgrade.Interim = capture.fields(), interim.entries()
+			opts.OnTrace(WebSocketEvent{Kind: "handshake", Handshake: upgrade, Err: resultErr, BodyIncomplete: incomplete})
+		}()
+	}
 	if err := s.ensureOpen(); err != nil {
 		return nil, err
 	}
@@ -177,12 +210,27 @@ func (s *Session) DialWebSocket(rawURL string, opts WebSocketOptions) (*WebSocke
 		return nil, err
 	}
 
+	if capture != nil {
+		ctx = withRequestHeaders(withInterim(ctx, interim), capture)
+		req = req.WithContext(ctx)
+		upgrade.Conn = c.describe(false)
+	}
 	resp, err := c.roundTrip(ctx, req)
 	if err != nil {
 		c.close()
 		return nil, fmt.Errorf("websocket handshake: %w", err)
 	}
+	if upgrade != nil {
+		upgrade.Status, upgrade.Proto = resp.StatusCode, resp.Proto
+		upgrade.Headers, upgrade.RawHeaders = resp.Header, resp.RawHeader
+	}
 	if resp.StatusCode != http.StatusSwitchingProtocols {
+		if upgrade != nil && opts.TraceBodyLimit > 0 {
+			trace := exchangeTrace{limit: opts.TraceBodyLimit}
+			incomplete = !trace.read(resp.Body, resp)
+			upgrade.Body = trace.event.Body
+			upgrade.Trailers, upgrade.TrailersRaw = trace.event.Trailers, trace.event.TrailersRaw
+		}
 		resp.Body.Close()
 		c.close()
 		return nil, fmt.Errorf("server answered %s instead of 101 Switching Protocols", resp.Status)
@@ -200,7 +248,7 @@ func (s *Session) DialWebSocket(rawURL string, opts WebSocketOptions) (*WebSocke
 
 	// The handshake deadline is cleared: from here every message sets its own.
 	_ = c.raw.SetDeadline(time.Time{})
-	return &WebSocket{conn: c.raw, br: c.br, timeout: timeout, maxMessage: maxMessage, deflate: deflate}, nil
+	return &WebSocket{conn: c.raw, br: c.br, timeout: timeout, maxMessage: maxMessage, deflate: deflate, trace: opts.OnTrace}, nil
 }
 
 // wsFallbackOrder is the handshake for a profile without a websocket section.
@@ -541,12 +589,21 @@ func (ws *WebSocket) Send(binary bool, data []byte) error {
 	}
 	if ws.deflate.canCompress() {
 		ws.writeMx.Lock()
+		defer ws.writeMx.Unlock()
 		compressed, err := ws.deflate.compress(data)
-		ws.writeMx.Unlock()
 		if err != nil {
+			if ws.trace != nil {
+				ws.trace(WebSocketEvent{Kind: "error", Outgoing: true, Opcode: op, Err: err})
+			}
 			return fmt.Errorf("compressing message: %w", err)
 		}
-		return ws.writeFrame(op, compressed, true)
+		if err := ws.writeFrameLocked(op, compressed, true); err != nil {
+			return err
+		}
+		if ws.trace != nil {
+			ws.trace(WebSocketEvent{Kind: "message", Opcode: op, Outgoing: true, Payload: data})
+		}
+		return nil
 	}
 	return ws.writeFrame(op, data, false)
 }
@@ -562,6 +619,15 @@ func (ws *WebSocket) Ping(data []byte) error { return ws.writeFrame(opPing, data
 func (ws *WebSocket) writeFrame(opcode byte, payload []byte, compressed bool) error {
 	ws.writeMx.Lock()
 	defer ws.writeMx.Unlock()
+	return ws.writeFrameLocked(opcode, payload, compressed)
+}
+
+// Keep compression context updates, frame writes and their decoded trace
+// events in the same order, even with multiple concurrent writers.
+func (ws *WebSocket) writeFrameLocked(opcode byte, payload []byte, compressed bool) (err error) {
+	if ws.trace != nil {
+		defer func() { ws.traceFrame(true, true, compressed, true, opcode, payload, err) }()
+	}
 
 	if ws.isClosed() {
 		return withCode(CodeWSClosed, errWSClosed)
@@ -605,9 +671,16 @@ func (ws *WebSocket) writeFrame(opcode byte, payload []byte, compressed bool) er
 }
 
 // Recv reads the next message, joining continuations and answering pings.
-func (ws *WebSocket) Recv() (*Message, error) {
+func (ws *WebSocket) Recv() (_ *Message, resultErr error) {
 	ws.readMx.Lock()
 	defer ws.readMx.Unlock()
+	if ws.trace != nil {
+		defer func() {
+			if resultErr != nil && Code(resultErr) != CodeWSClosed {
+				ws.trace(WebSocketEvent{Kind: "error", Err: resultErr})
+			}
+		}()
+	}
 
 	if ws.isClosed() {
 		return nil, withCode(CodeWSClosed, errWSClosed)
@@ -624,6 +697,9 @@ func (ws *WebSocket) Recv() (*Message, error) {
 		fr, err := ws.readFrame(int64(len(buf)))
 		if err != nil {
 			return nil, err
+		}
+		if ws.trace != nil {
+			ws.traceFrame(false, fr.fin, fr.rsv1, fr.masked, fr.opcode, fr.payload, nil)
 		}
 
 		switch fr.opcode {
@@ -679,6 +755,9 @@ func (ws *WebSocket) Recv() (*Message, error) {
 				}
 				buf = data
 			}
+			if ws.trace != nil && (compressed || fr.opcode == opContinuation) {
+				ws.trace(WebSocketEvent{Kind: "message", Opcode: msgOp, Payload: buf})
+			}
 			return &Message{Binary: msgOp == opBinary, Data: buf}, nil
 		}
 	}
@@ -692,6 +771,7 @@ func (ws *WebSocket) fail(code ErrorCode, err error) error {
 
 type frame struct {
 	fin, rsv1 bool
+	masked    bool
 	opcode    byte
 	payload   []byte
 }
@@ -709,6 +789,7 @@ func (ws *WebSocket) readFrame(have int64) (frame, error) {
 		opcode: head[0] & 0x0F,
 	}
 	masked := head[1]&0x80 != 0
+	fr.masked = masked
 	length := uint64(head[1] & 0x7F)
 
 	switch length {
@@ -800,9 +881,12 @@ func (ws *WebSocket) closeWith(payload []byte) error {
 
 // writeCloseFrame writes a Close frame bypassing the isClosed check: the flag
 // is already set, but the frame still has to go out.
-func (ws *WebSocket) writeCloseFrame(payload []byte) error {
+func (ws *WebSocket) writeCloseFrame(payload []byte) (err error) {
 	ws.writeMx.Lock()
 	defer ws.writeMx.Unlock()
+	if ws.trace != nil {
+		defer func() { ws.traceFrame(true, true, false, true, opClose, payload, err) }()
+	}
 	_ = ws.conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	head := []byte{0x80 | opClose, 0x80 | byte(len(payload))}
 	var mask [4]byte
@@ -813,8 +897,20 @@ func (ws *WebSocket) writeCloseFrame(payload []byte) error {
 	for i, b := range payload {
 		head = append(head, b^mask[i%4])
 	}
-	_, err := ws.conn.Write(head)
+	_, err = ws.conn.Write(head)
 	return err
+}
+
+func (ws *WebSocket) traceFrame(out, fin, compressed, masked bool, op byte, payload []byte, err error) {
+	e := WebSocketEvent{Kind: "frame", Outgoing: out, FIN: fin, RSV1: compressed,
+		Masked: masked, Opcode: op, Payload: payload, Err: err}
+	if err != nil {
+		e.Kind = "error"
+	}
+	if op == opClose {
+		e.CloseCode, e.CloseReason = parseClose(payload)
+	}
+	ws.trace(e)
 }
 
 func (ws *WebSocket) isClosed() bool {

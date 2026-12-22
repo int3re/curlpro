@@ -274,7 +274,7 @@ func curlpro_free(s *C.char) {
 // retry (tls.retry_omits_cert_compression) — the profile format is 0.41.0
 // for them — and the fingerprint's http2_frames, the HTTP/2 connection's
 // opening frame by frame.
-const Version = "0.42.1"
+const Version = "0.42.2"
 
 //export curlpro_version
 func curlpro_version() *C.char {

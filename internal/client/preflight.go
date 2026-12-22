@@ -358,8 +358,13 @@ func (s *Session) preflight(r *Request, u *url.URL, unsafe []string, deadline ti
 	}
 
 	pf := s.preflightRequest(r, unsafe)
-	if r.CaptureRequestHeaders {
+	pf.trace = r.trace
+	if r.CaptureRequestHeaders || pf.trace != nil {
 		pf.requestHeaders = new(requestHeaderLog)
+	}
+	if pf.trace != nil {
+		pf.hop, pf.interim = &hopRecord{}, &interimLog{}
+		pf.trace.begin(&pf)
 	}
 	resp, cancel, used, err := s.send(&pf, deadline)
 	if err != nil {
@@ -368,7 +373,8 @@ func (s *Session) preflight(r *Request, u *url.URL, unsafe []string, deadline ti
 	// Only an HTTP/1.1 connection is lost with an unread body: on HTTP/2
 	// closing the body resets its own stream, and a hard close here used to
 	// kill every other stream sharing the connection.
-	if !drain(resp, cancel) && used != nil && used.h2 == nil {
+	pf.trace.headers(resp)
+	if !pf.trace.drain(resp, cancel, s.idleTimeout(r)) && used != nil && used.h2 == nil {
 		s.evict(used, true)
 	}
 	s.release(used)
@@ -380,6 +386,7 @@ func (s *Session) preflight(r *Request, u *url.URL, unsafe []string, deadline ti
 			Status: resp.StatusCode, Headers: resp.Header}
 	}
 	s.preflightStore(key, resp, credentials)
+	pf.trace.finish("preflight", nil, 0)
 	return info, nil
 }
 

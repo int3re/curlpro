@@ -124,6 +124,18 @@ func (s *Session) DoStream(r *Request) (st *Stream, err error) {
 	if r.TrackCookies && r.cookieLog == nil {
 		r.cookieLog = &cookieLog{}
 	}
+	if r.OnExchange != nil {
+		traced := *r
+		r = &traced
+		r.trace = &exchangeTrace{notify: r.OnExchange, limit: r.TraceBodyLimit}
+		defer func() {
+			if err != nil {
+				r.trace.finish("failure", err, 0)
+			} else {
+				r.trace.finish("response", nil, 0)
+			}
+		}()
+	}
 	defer func() {
 		// A failed request leaves the jar as it found it — a cancelled one
 		// too, which Python cannot undo because no response comes back.
@@ -150,7 +162,7 @@ func (s *Session) DoStream(r *Request) (st *Stream, err error) {
 	topNav := r.Resource == "" && s.modeFor(r) == ModeNavigate
 	if u, uerr := url.Parse(stream.URL); uerr == nil && topNav && s.noteAcceptCH(u, stream.Headers) &&
 		isIdempotent(r.Method) && r.BodyStream == nil {
-		stream.Close()
+		r.trace.discard(stream, "critical-ch", nil, 0)
 		retried, rerr := s.doStream(r)
 		if rerr != nil {
 			return nil, rerr
@@ -247,7 +259,11 @@ func (s *Session) doStream(r *Request) (*Stream, error) {
 		// It used to be simply lost together with its body, the connection's busy
 		// count and the context cancellation: an HTTP/1.1 connection stayed "busy"
 		// forever, and every later request to the host raised a new TLS session.
-		outcome.stream.discard()
+		if outcome.stream != nil {
+			r.trace.discard(outcome.stream, "retry-status", nil, wait)
+		} else {
+			r.trace.finish("retry-error", err, wait)
+		}
 	}
 }
 
@@ -335,9 +351,10 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 		current.interim = &interimLog{notify: current.OnInterim}
 		current.hop = &hopRecord{}
 		current.requestHeaders = nil
-		if current.CaptureRequestHeaders {
+		if current.CaptureRequestHeaders || current.trace != nil {
 			current.requestHeaders = new(requestHeaderLog)
 		}
+		current.trace.begin(&current)
 		resp, cancel, used, err := s.sendCached(&current, deadline)
 		if err != nil {
 			// A network error: send() has already thrown the connection out of the
@@ -349,6 +366,7 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 			}, err
 		}
 
+		current.trace.headers(resp)
 		// A response code the server itself uses to invite a retry.
 		// The response is kept whole: if the attempts run out, it goes to the caller.
 		if policy.attempts() > 0 && r.BodyStream == nil && policy.allowsStatus(resp.StatusCode) {
@@ -361,11 +379,15 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 				URL:            current.URL,
 				History:        history,
 				Preflights:     preflights,
-				body:           resp.Body,
+				body:           idleBodyFor(resp.Body, s.idleTimeout(r), cancel),
+				resp:           resp,
+				Interim:        current.interim.entries(),
+				Cache:          cacheOutcome(resp.Body),
 				cancel:         cancel,
 				conn:           used,
 				sess:           s,
 			}
+			held.Conn, held.Timing = current.hop.get()
 			return nil, attemptOutcome{retryable: true, header: resp, stream: held},
 				fmt.Errorf("server returned %s", resp.Status)
 		}
@@ -394,7 +416,7 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 					// The hop is impossible for us rather than by protocol: the
 					// response is handed over as is, with its Location inside.
 				default:
-					drain(resp, cancel)
+					current.trace.drain(resp, cancel, s.idleTimeout(r))
 					s.release(used)
 					return nil, attemptOutcome{}, err
 				}
@@ -432,7 +454,7 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 		// Only an HTTP/1.1 connection is lost with an unread body: on HTTP/2
 		// closing the body resets its own stream, and a hard close here used
 		// to kill every other stream sharing the connection.
-		if !drain(resp, cancel) && used != nil && used.h2 == nil {
+		if !current.trace.drain(resp, cancel, s.idleTimeout(r)) && used != nil && used.h2 == nil {
 			s.evict(used, true)
 		}
 		s.release(used)
@@ -440,6 +462,7 @@ func (s *Session) attempt(r *Request, deadline time.Time, limit time.Duration) (
 		if hop >= maxHops {
 			return nil, attemptOutcome{}, fmt.Errorf("too many redirects (limit %d)", maxHops)
 		}
+		current.trace.finish("redirect", nil, 0)
 		current = s.nextRequest(&current, next, resp.StatusCode, initiator)
 	}
 }

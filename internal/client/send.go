@@ -257,6 +257,9 @@ func (s *Session) send(r *Request, deadline time.Time) (*http.Response, context.
 			}
 		}
 		if useH3 {
+			if r.trace != nil {
+				r.trace.event.Proto = "HTTP/3"
+			}
 			armHeaders()
 			sent := time.Now()
 			resp, err := s.sendH3(req.Context(), r, u, proxy)
@@ -283,6 +286,7 @@ func (s *Session) send(r *Request, deadline time.Time) (*http.Response, context.
 			}
 			// The upgrade was our guess from the site's advertisement — fall back to
 			// TCP and stop trying for a while, as a browser does.
+			r.resend("h3-fallback", "HTTP/3", err)
 			s.markAltSvcBroken(u)
 		}
 	}
@@ -330,9 +334,12 @@ func (s *Session) send(r *Request, deadline time.Time) (*http.Response, context.
 
 	armHeaders()
 	sent := time.Now()
+	if r.trace != nil {
+		r.trace.event.Proto = c.proto
+	}
 	resp, err := c.roundTrip(req.Context(), req)
 	err = headersDone(err)
-	if err == nil {
+	if err == nil || r.trace != nil {
 		r.hop.set(c.describe(reused), time.Since(sent))
 	}
 	if err != nil {
@@ -369,6 +376,7 @@ func (s *Session) send(r *Request, deadline time.Time) (*http.Response, context.
 			}
 			again := *r
 			again.freshConn = true
+			again.resend("stale-connection", c.proto, err)
 			return s.send(&again, deadline)
 		}
 		err = fmt.Errorf("request failed: %w", inPhase(PhaseResponse, err))
