@@ -49,6 +49,8 @@ type Cookie struct {
 	// as "https://example.com": it goes only on requests made under that
 	// site (storeCookies). Empty for a cookie of the ordinary jar.
 	Partition string `json:"partition,omitempty"`
+	// PartitionKey retains the ancestor bit and opaque context identity.
+	PartitionKey *CookiePartitionKey `json:"partition_key,omitempty"`
 
 	// seq orders the records by creation. Replacing a cookie keeps it, as
 	// the jar keeps the replaced one's creation time.
@@ -64,12 +66,13 @@ func cookieKey(partition, domain, path, name string) string {
 // Undone in reverse order, a request's changes put the jar back exactly,
 // touching nothing another request wrote meanwhile.
 type CookieChange struct {
-	Domain    string  `json:"domain"`
-	Path      string  `json:"path"`
-	Name      string  `json:"name"`
-	HostOnly  bool    `json:"host_only,omitempty"`
-	Partition string  `json:"partition,omitempty"`
-	Before    *Cookie `json:"before"`
+	Domain       string              `json:"domain"`
+	Path         string              `json:"path"`
+	Name         string              `json:"name"`
+	HostOnly     bool                `json:"host_only,omitempty"`
+	Partition    string              `json:"partition,omitempty"`
+	PartitionKey *CookiePartitionKey `json:"partition_key,omitempty"`
+	Before       *Cookie             `json:"before"`
 }
 
 // cookieLog collects one request's changes across its hops, preflights and
@@ -105,6 +108,11 @@ func (s *Session) UndoCookies(changes []CookieChange) error {
 	}
 	for i := len(changes) - 1; i >= 0; i-- {
 		ch := changes[i]
+		pk, err := cookiePartition(ch.Partition, ch.PartitionKey)
+		if err != nil {
+			return err
+		}
+		index := pk.key()
 		if ch.Before != nil {
 			if err := s.SetCookies([]Cookie{*ch.Before}); err != nil {
 				return err
@@ -114,7 +122,7 @@ func (s *Session) UndoCookies(changes []CookieChange) error {
 		// The record did not exist: remove what the request set. The jar
 		// keys a host-only cookie apart from a domain one, so the deletion
 		// takes the same form the cookie was set in.
-		if jar := s.jarFor(ch.Partition, false); jar != nil {
+		if jar := s.jarFor(index, false); jar != nil {
 			u := &url.URL{Scheme: "https", Host: ch.Domain, Path: ch.Path}
 			gone := &http.Cookie{Name: ch.Name, Path: ch.Path, MaxAge: -1}
 			if !ch.HostOnly {
@@ -125,7 +133,7 @@ func (s *Session) UndoCookies(changes []CookieChange) error {
 			jar.SetCookies(u, []*http.Cookie{gone})
 		}
 		s.mu.Lock()
-		delete(s.cookies, cookieKey(ch.Partition, ch.Domain, ch.Path, ch.Name))
+		delete(s.cookies, cookieKey(index, ch.Domain, ch.Path, ch.Name))
 		s.mu.Unlock()
 	}
 	return nil
@@ -141,9 +149,8 @@ func (s *Session) UndoCookies(changes []CookieChange) error {
 // under a alone, and b's own cookie set at its top level went to no frame of
 // b. Safari (not measured; WebKit's documented ITP) keeps nothing a third
 // party sets. A Partitioned cookie without Secure is ignored whole, as the
-// CHIPS draft requires. Partitions are keyed by the top-level site only:
-// the ancestor-chain bit Chromium documents for a frame chain that leaves
-// the site and comes back (a under b under a) is not kept, nor measured.
+// CHIPS draft requires. Chromium partitions include the ancestor-chain bit.
+// Nested chains not visible in Page/TopLevel can supply CookiePartition.
 func (s *Session) storeCookies(r *Request, u *url.URL, cookies []*http.Cookie) {
 	if len(cookies) == 0 {
 		return
@@ -151,7 +158,7 @@ func (s *Session) storeCookies(r *Request, u *url.URL, cookies []*http.Cookie) {
 	policy := s.cookiePolicy()
 	if policy == nil || (policy.ThirdParty && policy.Partitioning == "") {
 		s.cookieJar().SetCookies(u, cookies)
-		s.recordCookies(u, cookies, "", r.cookieLog)
+		s.recordCookies(u, cookies, nil, r.cookieLog)
 		return
 	}
 	top, nav := s.topLevel(r, u)
@@ -172,11 +179,11 @@ func (s *Session) storeCookies(r *Request, u *url.URL, cookies []*http.Cookie) {
 	}
 	if len(plain) > 0 {
 		s.cookieJar().SetCookies(u, plain)
-		s.recordCookies(u, plain, "", r.cookieLog)
+		s.recordCookies(u, plain, nil, r.cookieLog)
 	}
 	if len(parted) > 0 {
-		partition := schemefulSite(top)
-		s.jarFor(partition, true).SetCookies(u, parted)
+		partition := s.cookiePartitionFor(r, u, top, nav)
+		s.jarFor(partition.key(), true).SetCookies(u, parted)
 		s.recordCookies(u, parted, partition, r.cookieLog)
 	}
 }
@@ -233,9 +240,14 @@ func normalizePartition(p string) (string, error) {
 //
 // The domain and path come from the cookie itself; when it has none they are
 // derived from the request URL per RFC 6265: bare domain, directory as path.
-func (s *Session) recordCookies(u *url.URL, cs []*http.Cookie, partition string, log *cookieLog) {
+func (s *Session) recordCookies(u *url.URL, cs []*http.Cookie, partitionKey *CookiePartitionKey, log *cookieLog) {
 	if len(cs) == 0 {
 		return
+	}
+	partition := partitionKey.key()
+	site := ""
+	if partitionKey != nil {
+		site = partitionKey.TopLevelSite
 	}
 	now := time.Now()
 	s.mu.Lock()
@@ -265,7 +277,7 @@ func (s *Session) recordCookies(u *url.URL, cs []*http.Cookie, partition string,
 		prev, had := s.cookies[key]
 		if log != nil {
 			ch := CookieChange{Domain: domain, Path: path, Name: c.Name, HostOnly: c.Domain == "",
-				Partition: partition}
+				Partition: site, PartitionKey: partitionKey}
 			if had {
 				before := prev
 				ch.Before = &before
@@ -292,18 +304,19 @@ func (s *Session) recordCookies(u *url.URL, cs []*http.Cookie, partition string,
 			seq = s.cookieSeq
 		}
 		s.cookies[key] = Cookie{
-			Name:      c.Name,
-			Value:     c.Value,
-			Domain:    domain,
-			Path:      path,
-			Expires:   expires,
-			Secure:    c.Secure,
-			HTTPOnly:  c.HttpOnly,
-			SameSite:  sameSiteName(c.SameSite),
-			Created:   now.Unix(),
-			HostOnly:  c.Domain == "",
-			Partition: partition,
-			seq:       seq,
+			Name:         c.Name,
+			Value:        c.Value,
+			Domain:       domain,
+			Path:         path,
+			Expires:      expires,
+			Secure:       c.Secure,
+			HTTPOnly:     c.HttpOnly,
+			SameSite:     sameSiteName(c.SameSite),
+			Created:      now.Unix(),
+			HostOnly:     c.Domain == "",
+			Partition:    site,
+			PartitionKey: partitionKey,
+			seq:          seq,
 		}
 	}
 }
@@ -358,13 +371,17 @@ func (s *Session) Cookies() []Cookie {
 		if c.Expires != 0 && c.Expires <= now {
 			continue
 		}
+		if c.PartitionKey != nil {
+			k := *c.PartitionKey
+			c.PartitionKey = &k
+		}
 		out = append(out, c)
 	}
 	s.mu.Unlock()
 
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].Partition != out[j].Partition {
-			return out[i].Partition < out[j].Partition
+		if out[i].partitionIndex() != out[j].partitionIndex() {
+			return out[i].partitionIndex() < out[j].partitionIndex()
 		}
 		if out[i].Domain != out[j].Domain {
 			return out[i].Domain < out[j].Domain
@@ -386,18 +403,35 @@ func (s *Session) SetCookies(cs []Cookie) error {
 	if s.cookieJar() == nil {
 		return fmt.Errorf("cookie jar is disabled for this session")
 	}
-	for _, c := range cs {
+	prepared := make([]Cookie, len(cs))
+	for i, c := range cs {
 		if c.Name == "" || c.Domain == "" {
-			return fmt.Errorf("cookie needs both a name and a domain: %+v", c)
+			return fmt.Errorf("cookie needs both a name and a domain")
 		}
-		partition := ""
-		if c.Partition != "" {
-			p, err := normalizePartition(c.Partition)
+		// Legacy site-only imports can infer a cross-site cookie from its
+		// destination. Full keys remain authoritative for nested chains.
+		if c.PartitionKey == nil && c.Partition != "" {
+			site, err := normalizePartition(c.Partition)
 			if err != nil {
 				return err
 			}
-			partition = p
+			top, _ := url.Parse(site)
+			target := &url.URL{Scheme: top.Scheme, Host: strings.TrimPrefix(c.Domain, ".")}
+			c.PartitionKey = &CookiePartitionKey{TopLevelSite: site, HasCrossSiteAncestor: schemefulSite(target) != site}
+			if policy := s.cookiePolicy(); policy != nil && policy.Partitioning == profile.PartitionThirdParty {
+				c.PartitionKey.HasCrossSiteAncestor = false
+			}
 		}
+		pk, err := cookiePartition(c.Partition, c.PartitionKey)
+		if err != nil {
+			return err
+		}
+		c.PartitionKey = pk
+		prepared[i] = c
+	}
+	for _, c := range prepared {
+		pk := c.PartitionKey
+		partition := pk.key()
 		path := c.Path
 		if path == "" {
 			path = "/"
@@ -436,7 +470,11 @@ func (s *Session) SetCookies(cs []Cookie) error {
 		norm := c
 		norm.Domain = strings.TrimPrefix(strings.ToLower(c.Domain), ".")
 		norm.Path = path
-		norm.Partition = partition
+		norm.Partition = ""
+		if pk != nil {
+			norm.Partition = pk.TopLevelSite
+		}
+		norm.PartitionKey = pk
 		key := cookieKey(partition, norm.Domain, path, c.Name)
 		if prev, ok := s.cookies[key]; ok {
 			norm.seq = prev.seq

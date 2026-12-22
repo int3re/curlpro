@@ -100,7 +100,7 @@ func (s *Session) cookiesFor(r *Request, u *url.URL) []*http.Cookie {
 	var parted []*http.Cookie
 	partition := ""
 	if parts {
-		partition = schemefulSite(top)
+		partition = s.cookiePartitionFor(r, u, top, nav).key()
 		if jar := s.jarFor(partition, false); jar != nil {
 			parted = jar.Cookies(u)
 		}
@@ -110,7 +110,7 @@ func (s *Session) cookiesFor(r *Request, u *url.URL) []*http.Cookie {
 	}
 	// Cross-site for SameSite: the URL is another site than the page, or
 	// than the top level (a frame's request is judged by the whole chain).
-	crossSite := third || (page != nil && !sameSiteFor(policy, page, u))
+	crossSite := third || (s.cookiePartitionFor(r, u, top, nav).HasCrossSiteAncestor) || (page != nil && !sameSiteFor(policy, page, u))
 	if !crossSite && len(parted) == 0 {
 		return plain
 	}
@@ -242,7 +242,7 @@ func (s *Session) cookieRecord(partition string, jc *http.Cookie, u *url.URL) (C
 	var best Cookie
 	found := false
 	for _, c := range s.cookies {
-		if c.Name != jc.Name || c.Partition != partition || !domainMatches(host, c.Domain) || !pathMatches(path, c.Path) {
+		if c.Name != jc.Name || c.partitionIndex() != partition || !domainMatches(host, c.Domain) || !pathMatches(path, c.Path) {
 			continue
 		}
 		if !found || len(c.Path) > len(best.Path) ||

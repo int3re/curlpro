@@ -455,6 +455,7 @@ def _request_meta(
     mode: str | None = None,
     page: str | bool | None = None,
     top_level: str | bool | None = None,
+    cookie_partition: Mapping[str, Any] | None = None,
     credentials: str | None = None,
     preflight: bool | None = None,
     resource: str | None = None,
@@ -536,6 +537,7 @@ def _request_meta(
         # None takes the session's top level, False takes the page for it, a
         # URL names the address bar's page when the page is a frame's.
         "top_level": _top_level_override(top_level),
+        "cookie_partition": cookie_partition,
         # None takes the session's credentials mode; "same-origin", "include"
         # or "omit" set it for this fetch-mode request.
         "credentials": credentials or "",

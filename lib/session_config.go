@@ -97,7 +97,8 @@ type sessionConfig struct {
 	Page string `json:"page"`
 	// TopLevel is the address bar's page when Page is a frame's document —
 	// see client.Options.TopLevel. Empty takes the page.
-	TopLevel string `json:"top_level"`
+	TopLevel        string                     `json:"top_level"`
+	CookiePartition *client.CookiePartitionKey `json:"cookie_partition"`
 	// Cache switches the HTTP cache on; null keeps it off.
 	Cache *cacheJSON `json:"cache"`
 	// Credentials is the fetch credentials mode — see client.Options.Credentials.

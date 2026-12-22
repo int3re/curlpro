@@ -49,6 +49,7 @@ class _Common(TypedDict, total=False):
     mode: str | None
     page: str | bool | None
     top_level: str | bool | None
+    cookie_partition: Mapping[str, Any] | None
     credentials: str | None
     preflight: bool | None
     resource: str | None

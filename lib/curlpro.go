@@ -274,7 +274,7 @@ func curlpro_free(s *C.char) {
 // retry (tls.retry_omits_cert_compression) — the profile format is 0.41.0
 // for them — and the fingerprint's http2_frames, the HTTP/2 connection's
 // opening frame by frame.
-const Version = "0.41.1"
+const Version = "0.42.0"
 
 //export curlpro_version
 func curlpro_version() *C.char {
@@ -487,6 +487,7 @@ func curlpro_session_new(cfg *C.char) (out *C.char) {
 		Mode:                  c.Mode,
 		Page:                  c.Page,
 		TopLevel:              c.TopLevel,
+		CookiePartition:       c.CookiePartition,
 		Cache:                 c.Cache.toOptions(),
 		Credentials:           c.Credentials,
 		DisableSameSite:       c.SameSite != nil && !*c.SameSite,
@@ -576,11 +577,12 @@ type previewJSON struct {
 	// Mode, Page and Protocol are the request's own, as in a real request:
 	// "" takes the session's, and for Page a null does the same while an
 	// empty string means no initiator.
-	Mode        string  `json:"mode"`
-	Page        *string `json:"page"`
-	TopLevel    *string `json:"top_level"`
-	Credentials string  `json:"credentials"`
-	CacheMode   string  `json:"cache_mode"`
+	Mode            string                     `json:"mode"`
+	Page            *string                    `json:"page"`
+	TopLevel        *string                    `json:"top_level"`
+	CookiePartition *client.CookiePartitionKey `json:"cookie_partition"`
+	Credentials     string                     `json:"credentials"`
+	CacheMode       string                     `json:"cache_mode"`
 	// Resource and CrossOrigin name a resource request's kind and its
 	// crossorigin attribute, as in a real request.
 	Resource    string `json:"resource"`
@@ -622,6 +624,7 @@ func curlpro_session_preview(id C.longlong, spec *C.char) (out *C.char) {
 		Mode:            p.Mode,
 		Page:            p.Page,
 		TopLevel:        p.TopLevel,
+		CookiePartition: p.CookiePartition,
 		Credentials:     p.Credentials,
 		CacheMode:       p.CacheMode,
 		Resource:        p.Resource,

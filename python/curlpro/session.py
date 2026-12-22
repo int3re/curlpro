@@ -322,6 +322,7 @@ class Session:
         mode: str = "auto",
         page: str | None = None,
         top_level: str | None = None,
+        cookie_partition: Mapping[str, Any] | None = None,
         credentials: str = "same-origin",
         samesite: bool = True,
         preflight: bool = True,
@@ -382,6 +383,7 @@ class Session:
                     "mode": "" if mode == "auto" else mode,
                     "page": page or "",
                     "top_level": top_level or "",
+                    "cookie_partition": cookie_partition,
                     "credentials": credentials,
                     "samesite": samesite,
                     "preflight": preflight,
@@ -473,6 +475,7 @@ class Session:
         mode: str | None = None,
         page: str | bool | None = None,
         top_level: str | bool | None = None,
+        cookie_partition: Mapping[str, Any] | None = None,
         credentials: str | None = None,
         preflight: bool | None = None,
         resource: str | None = None,
@@ -553,7 +556,7 @@ class Session:
             retry_statuses=retry_statuses, retry_methods=retry_methods,
             retry_backoff=retry_backoff, retry_max_backoff=retry_max_backoff,
             respect_retry_after=respect_retry_after, proxy=proxy, mode=mode, page=page,
-            top_level=top_level, credentials=credentials,
+            top_level=top_level, cookie_partition=cookie_partition, credentials=credentials,
             preflight=preflight, resource=resource, crossorigin=crossorigin, cache=cache,
         )
         if rollback_cookies:
@@ -741,6 +744,7 @@ class Session:
         mode: str | None = None,
         page: str | bool | None = None,
         top_level: str | bool | None = None,
+        cookie_partition: Mapping[str, Any] | None = None,
         credentials: str | None = None,
         preflight: bool | None = None,
         resource: str | None = None,
@@ -769,7 +773,7 @@ class Session:
             retry_statuses=retry_statuses, retry_methods=retry_methods,
             retry_backoff=retry_backoff, retry_max_backoff=retry_max_backoff,
             respect_retry_after=respect_retry_after, proxy=proxy, mode=mode, page=page,
-            top_level=top_level, credentials=credentials,
+            top_level=top_level, cookie_partition=cookie_partition, credentials=credentials,
             preflight=preflight, resource=resource, crossorigin=crossorigin, cache=cache,
         )
         # The request hooks see a stream's frame too, as they do on the async
@@ -1101,6 +1105,7 @@ class Session:
         mode: str | None = None,
         page: str | bool | None = None,
         top_level: str | bool | None = None,
+        cookie_partition: Mapping[str, Any] | None = None,
         credentials: str | None = None,
         protocol: str | float | None = None,
         default_headers: bool | None = None,
@@ -1145,6 +1150,7 @@ class Session:
             "mode": mode or "",
             "page": _page_override(page),
             "top_level": _top_level_override(top_level),
+            "cookie_partition": cookie_partition,
             "credentials": credentials or "",
             "protocol": _protocol(protocol),
             "default_headers": default_headers,
@@ -1164,6 +1170,7 @@ class Session:
         mode: str | None = None,
         page: str | bool | None = None,
         top_level: str | bool | None = None,
+        cookie_partition: Mapping[str, Any] | None = None,
         credentials: str | None = None,
         protocol: str | float | None = None,
         session_headers: bool | None = None,
@@ -1196,6 +1203,7 @@ class Session:
             # nothing of the top level, but a bad one is refused as the
             # request would refuse it.
             "top_level": _top_level_override(top_level),
+            "cookie_partition": cookie_partition,
             "credentials": credentials or "",
             "protocol": _protocol(protocol),
             "session_headers": session_headers,

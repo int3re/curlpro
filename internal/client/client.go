@@ -275,6 +275,8 @@ type Options struct {
 	// site (partition.go). Empty takes the Page itself for the top level;
 	// a top-level navigation is always under its own URL.
 	TopLevel string
+	// CookiePartition supplies a complete partition context for framed requests.
+	CookiePartition *CookiePartitionKey
 
 	// Credentials is the credentials mode of fetch-mode requests, in the
 	// words of fetch(): "same-origin" — cookies only to the page's own
@@ -496,6 +498,8 @@ type Request struct {
 	// TopLevel overrides the session's TopLevel for a single request: nil
 	// takes the session's, an empty string takes the page for the top level.
 	TopLevel *string
+	// CookiePartition overrides the session context; an empty key selects automatic partitioning.
+	CookiePartition *CookiePartitionKey
 
 	// CacheMode is how the request uses the session's cache, as fetch()'s
 	// cache option: "default", "no-store", "no-cache" (revalidate whatever is
@@ -900,6 +904,9 @@ func (r *Request) validate(hasJar bool) error {
 			return err
 		}
 	}
+	if _, err := r.CookiePartition.normalized(); err != nil {
+		return err
+	}
 	if r.TopLevel != nil && *r.TopLevel != "" {
 		if err := validateTopLevel(*r.TopLevel); err != nil {
 			return err
@@ -1144,6 +1151,11 @@ func New(p *profile.Profile, opts Options) (*Session, error) {
 		if err := validatePage(opts.Page); err != nil {
 			return nil, err
 		}
+	}
+	var partitionErr error
+	opts.CookiePartition, partitionErr = opts.CookiePartition.normalized()
+	if partitionErr != nil {
+		return nil, partitionErr
 	}
 	if opts.TopLevel != "" {
 		if err := validateTopLevel(opts.TopLevel); err != nil {

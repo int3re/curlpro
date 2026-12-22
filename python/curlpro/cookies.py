@@ -56,6 +56,11 @@ class Cookie(dict):
         """
         return self.get("partition") or None
 
+    @property
+    def partition_key(self) -> dict[str, Any] | None:
+        """The complete site/ancestor or opaque context key, if partitioned."""
+        return self.get("partition_key") or None
+
     def __repr__(self) -> str:
         under = f" under {self.partition}" if self.partition else ""
         return f"<Cookie {self.name}={self.value!r} for {self.domain}{self.path}{under}>"
@@ -148,7 +153,8 @@ class Cookies(Mapping[str, str]):
 
     def set(self, name: str, value: str, *, domain: str, path: str = "/",
             expires: int = 0, secure: bool = False, http_only: bool = False,
-            same_site: str = "", partition: str | None = None) -> None:
+            same_site: str = "", partition: str | None = None,
+            partition_key: Mapping[str, Any] | None = None) -> None:
         """Adds a cookie. The domain is required: without it there is nobody to send it to.
 
         ``partition`` keeps it apart for one top-level site, the way a frame's
@@ -163,6 +169,7 @@ class Cookies(Mapping[str, str]):
             "name": name, "value": value, "domain": domain, "path": path,
             "expires": expires, "secure": secure, "http_only": http_only,
             "same_site": same_site, "partition": partition or "",
+            "partition_key": partition_key,
         }])
 
     def load(self, cookies: list[Mapping[str, Any]]) -> None:
@@ -310,7 +317,7 @@ def format_netscape(cookies: list[dict[str, Any]]) -> str:
     lines = [NETSCAPE_HEADER]
     for c in cookies:
         domain = str(c.get("domain", ""))
-        if not domain or c.get("partition"):
+        if not domain or c.get("partition") or c.get("partition_key"):
             continue
         # A leading dot and TRUE mean "subdomains too"; a host-only cookie
         # (set without a Domain attribute) is written bare with FALSE. Every

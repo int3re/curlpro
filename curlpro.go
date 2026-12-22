@@ -30,7 +30,7 @@ import (
 
 // Version is the library version the profiles are checked against. It is kept
 // equal to Version in lib/curlpro.go (the C ABI version); a test enforces it.
-const Version = "0.41.1"
+const Version = "0.42.0"
 
 // The client types. They are aliases, so their methods and fields are the
 // ones documented in internal/client.
@@ -39,26 +39,27 @@ type (
 	// session headers and cache. Safe for concurrent use.
 	Session = client.Session
 	// Options configures a session; see DefaultOptions for the browser's.
-	Options          = client.Options
-	Request          = client.Request
-	Response         = client.Response
-	Redirect         = client.Redirect
-	Preflight        = client.Preflight
-	Stream           = client.Stream
-	WebSocket        = client.WebSocket
-	WebSocketOptions = client.WebSocketOptions
-	Message          = client.Message
-	Fingerprint      = client.Fingerprint
-	Cookie           = client.Cookie
-	CookieChange     = client.CookieChange
-	RetryPolicy      = client.RetryPolicy
-	CacheOptions     = client.CacheOptions
-	CacheStats       = client.CacheStats
-	MultipartForm    = client.MultipartForm
-	FormFile         = client.FormFile
-	ErrorCode        = client.ErrorCode
-	ProxyError       = client.ProxyError
-	CORSError        = client.CORSError
+	Options            = client.Options
+	Request            = client.Request
+	Response           = client.Response
+	Redirect           = client.Redirect
+	Preflight          = client.Preflight
+	Stream             = client.Stream
+	WebSocket          = client.WebSocket
+	WebSocketOptions   = client.WebSocketOptions
+	Message            = client.Message
+	Fingerprint        = client.Fingerprint
+	Cookie             = client.Cookie
+	CookiePartitionKey = client.CookiePartitionKey
+	CookieChange       = client.CookieChange
+	RetryPolicy        = client.RetryPolicy
+	CacheOptions       = client.CacheOptions
+	CacheStats         = client.CacheStats
+	MultipartForm      = client.MultipartForm
+	FormFile           = client.FormFile
+	ErrorCode          = client.ErrorCode
+	ProxyError         = client.ProxyError
+	CORSError          = client.CORSError
 
 	// Profile is a browser description, inheritance resolved.
 	Profile = profile.Profile

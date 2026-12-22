@@ -69,7 +69,8 @@ type requestJSON struct {
 	Page *string `json:"page"`
 	// TopLevel: null takes the session's, "" takes the page, a URL names
 	// the address bar's page for a request made from a frame.
-	TopLevel *string `json:"top_level"`
+	TopLevel        *string                    `json:"top_level"`
+	CookiePartition *client.CookiePartitionKey `json:"cookie_partition"`
 	// CacheMode is fetch()'s cache option for this request; "" is "default".
 	CacheMode string `json:"cache_mode"`
 	// Credentials overrides the session's fetch credentials mode; "" takes it.
@@ -114,6 +115,7 @@ func (r requestJSON) applyOverrides(req *client.Request) {
 	req.Mode = r.Mode
 	req.Page = r.Page
 	req.TopLevel = r.TopLevel
+	req.CookiePartition = r.CookiePartition
 	req.CacheMode = r.CacheMode
 	req.Credentials = r.Credentials
 	req.Resource = r.Resource
