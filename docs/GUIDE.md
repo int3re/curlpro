@@ -132,6 +132,7 @@ touch it.
 | `mode` | `"auto"` | the header set: `navigate`, `fetch`, or decided per request (section 7) |
 | `page` | `None` | the page the requests are made from — the initiator. Derives `Referer`, `Origin` and `sec-fetch-site` the way a browser does (section 7); `s.page = url` moves it as the scraper moves. Must be an absolute http(s) URL |
 | `top_level` | `None` | the page in the address bar when `page` is a frame's document — a captcha's or a widget's frame. The cache, the connections and the partitioned cookies are keyed by its site, as both browsers key them (sections 7 and 10); `s.top_level = url` moves it. Not given, the page is its own top level; a top-level navigation is always under its own URL |
+| `cookie_partition` | `None` | explicit partition context: `top_level_site` and `has_cross_site_ancestor`, or `opaque_id`. See [complete cookie keys](COOKIE-PARTITIONS.md) |
 | `identity` | `None` | the visitor beyond the browser: a `curlpro.Identity` — country, time zone, languages, as `Identity.lookup(proxy)` finds for the proxy's address. The session sends its languages as `Accept-Language`; a browser it opens or solves in keeps them and the time zone (section 9) |
 | `solver` | `None` | what gets past an anti-bot's challenge: `BrowserSolver()` passes it in the Chrome installed here, then the session sends the request again with its cookies (section 9). None returns the challenge page as the response |
 | `cache`, `cache_size` | `False`, `None` | an HTTP cache, as a browser keeps one: `True` in memory, a directory on disk — the next session on it starts as a returning visitor. Fresh responses come back with no request, stale ones are revalidated, partitioned by the top-level site (section 7). `cache_size` in bytes: 64 MiB in memory, 256 MiB on disk when not given; one entry takes at most an eighth, never over 32 MiB |
@@ -180,6 +181,7 @@ the same way.
 | `mode` | `"navigate"` or `"fetch"`; `fetch` on a profile without a fetch set is refused with the reason |
 | `page` | the page this request is made from, overriding the session's; `False` sends it with no initiator at all |
 | `top_level` | the address bar's page for this request, overriding the session's; `False` takes the page for it |
+| `cookie_partition` | overrides the session cookie context; `{}` restores automatic selection. See [complete cookie keys](COOKIE-PARTITIONS.md) |
 | `cache` | how this request uses the session's cache, in `fetch()`'s words: `"default"`, `"no-cache"` (revalidate whatever is stored — a reload, with Chrome's `cache-control: max-age=0`), `"no-store"`, `"force-cache"`, `"only-if-cached"` (a 504 with no request when nothing is stored). Without a session cache only `"no-cache"` changes anything |
 | `credentials` | `"same-origin"`, `"include"` or `"omit"` for this fetch-mode request (section 10) |
 | `preflight` | `False` sends this cross-origin fetch without the OPTIONS a browser sends first; `True` sends it when the Fetch standard requires one (section 7) |

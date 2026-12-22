@@ -219,6 +219,7 @@ marked "absent = `true`" are the exceptions, read as on when missing.
 | `retry` | object | | `{attempts, statuses, methods, backoff_ms, max_backoff_ms, respect_retry_after}` |
 | `mode` | string | `""` | `"navigate"`, `"fetch"` or `""` (auto) — which header set |
 | `page`, `top_level` | string | | the initiator page and the address-bar page (Referer, Origin, Sec-Fetch-Site) |
+| `cookie_partition` | object | null | full cookie context, with `top_level_site`/`has_cross_site_ancestor` or `opaque_id`; see [cookie partitions](COOKIE-PARTITIONS.md) |
 | `credentials` | string | | fetch credentials mode: `omit`, `same-origin`, `include` |
 | `cache` | object | null | `{max_bytes, dir}` switches the HTTP cache on |
 | `device`, `devices` | string, [object] | | a device from the profile (`"random"` picks one) |
@@ -273,6 +274,7 @@ curlpro_free(resp);
 | `follow_redirects`, `max_redirects`, `retry` | | per-request overrides |
 | `proxy` | string or absent | absent = the session's, `""` = direct |
 | `mode`, `page`, `top_level`, `credentials` | | per-request; for `page`/`top_level` absent = the session's, `""` = none |
+| `cookie_partition` | null | per-request context override; `{}` selects automatic partitioning |
 | `cache_mode` | string | fetch's `cache` option |
 | `resource`, `crossorigin` | string | a subresource load (`"image"`, `"script"`…) and its `crossorigin` |
 | `preflight` | bool | `false` skips the OPTIONS |
