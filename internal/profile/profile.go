@@ -608,6 +608,9 @@ func (h HTTP3Spec) Datagrams() bool {
 // The remaining fields are overrides applied to the built spec; they are what
 // makes describing a new browser version as a delta possible.
 type TLSSpec struct {
+	MinVersion      uint16          `json:"min_version,omitempty"`
+	MaxVersion      uint16          `json:"max_version,omitempty"`
+	ECHMode         string          `json:"ech_mode,omitempty"`
 	RawClientHello  string          `json:"raw_client_hello,omitempty"`
 	ClientHelloSpec json.RawMessage `json:"client_hello_spec,omitempty"`
 
@@ -1192,6 +1195,19 @@ func fold(name string, chain []*Profile) (*Profile, error) {
 // The collapsed profile is checked, not the file: a delta is free to leave out
 // a field its ancestor set.
 func (p *Profile) validate() error {
+	if p.TLS.MinVersion != 0 && p.TLS.MinVersion != 0x303 && p.TLS.MinVersion != 0x304 ||
+		p.TLS.MaxVersion != 0 && p.TLS.MaxVersion != 0x303 && p.TLS.MaxVersion != 0x304 ||
+		p.TLS.MinVersion != 0 && p.TLS.MaxVersion != 0 && p.TLS.MinVersion > p.TLS.MaxVersion {
+		return fmt.Errorf("tls.min_version/max_version must describe a TLS 1.2–1.3 range")
+	}
+	switch p.TLS.ECHMode {
+	case "", "off", "grease", "attempt", "hard":
+	default:
+		return fmt.Errorf("invalid tls.ech_mode")
+	}
+	if err := validateHintTokens(p); err != nil {
+		return err
+	}
 	if p.TLS.RawClientHello == "" && len(p.TLS.ClientHelloSpec) == 0 && len(p.TLS.Extensions) == 0 {
 		return fmt.Errorf("no ClientHello source " +
 			"(raw_client_hello, extensions or client_hello_spec) in the profile or its ancestors")
@@ -1396,6 +1412,7 @@ func namesOf(ps []*Profile) []string {
 // parent's. permute_extensions and allow_blunt_mimicry stay: they say how a
 // hello is sent, not what is in it.
 func (t *TLSSpec) forgetHello() {
+	t.MinVersion, t.MaxVersion, t.ECHMode = 0, 0, ""
 	t.TrustAnchors, t.TrustAnchorsOrder = nil, ""
 	t.SignatureAlgorithms, t.ALPN = nil, nil
 }
@@ -1443,6 +1460,15 @@ func merge(dst, src *Profile) {
 	}
 	if src.TLS.PermuteExtensions != nil {
 		dst.TLS.PermuteExtensions = src.TLS.PermuteExtensions
+	}
+	if src.TLS.MinVersion != 0 {
+		dst.TLS.MinVersion = src.TLS.MinVersion
+	}
+	if src.TLS.MaxVersion != 0 {
+		dst.TLS.MaxVersion = src.TLS.MaxVersion
+	}
+	if src.TLS.ECHMode != "" {
+		dst.TLS.ECHMode = src.TLS.ECHMode
 	}
 	if src.TLS.AllowBluntMimicry != nil {
 		dst.TLS.AllowBluntMimicry = src.TLS.AllowBluntMimicry

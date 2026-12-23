@@ -212,10 +212,8 @@ func buildExtension(e Extension) (utls.TLSExtension, error) {
 		return utls.BoringGREASEECH(), nil
 
 	case "trust_anchors":
-		// The list comes from tls.trust_anchors: it is shared with the raw
-		// ClientHello, where the extension arrives as bytes.
-		return nil, fmt.Errorf("trust_anchors is set through the tls.trust_anchors field, " +
-			"not as an entry in the extension list")
+		// specFromDeclared fills the placeholder from tls.trust_anchors.
+		return &utls.GenericExtension{Id: TrustAnchorsID}, nil
 
 	case "pre_shared_key":
 		// For session-resumption profiles only. The fake variant does not try to

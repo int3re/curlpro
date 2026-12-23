@@ -32,6 +32,9 @@ func (s *Session) dialWith(ctx context.Context, u *url.URL, ds dialSpec, spare f
 	// would use it (dns.go): asked before the TCP connection, as Chrome asks
 	// for the record beside the address and reads it at the TLS handshake.
 	ech := s.echConfig(dialCtx, u, ds)
+	if !ds.plain && s.profile.TLS.ECHMode == "hard" && len(ech) == 0 {
+		return nil, configErr("ECH is required by the imported profile, but no ECH configuration is available")
+	}
 	var raw net.Conn
 	var uconn *utls.UConn
 	var connectTook, tlsTook time.Duration
@@ -87,6 +90,9 @@ func (s *Session) dialWith(ctx context.Context, u *url.URL, ds dialSpec, spare f
 		// or with ECH off when there are none (tls_stream_attempt.cc).
 		var rej *utls.ECHRejectionError
 		if ech != nil && attempt == 0 && errors.As(err, &rej) {
+			if s.profile.TLS.ECHMode == "hard" && len(rej.RetryConfigList) == 0 {
+				return nil, err
+			}
 			ech = nil
 			if len(rej.RetryConfigList) > 0 {
 				ech = rej.RetryConfigList
@@ -97,7 +103,7 @@ func (s *Session) dialWith(ctx context.Context, u *url.URL, ds dialSpec, spare f
 		// Cloudflare site — and Chrome would fail here. The connection is made
 		// once more without ECH, as 0.17 made it, and the public name is
 		// marked so the process's next connections do not try again (dns.go).
-		if ech != nil && attempt == 0 && echDropped(err, dialCtx) {
+		if ech != nil && attempt == 0 && s.profile.TLS.ECHMode != "hard" && echDropped(err, dialCtx) {
 			markECHBroken(ech)
 			ech = nil
 			continue
@@ -203,6 +209,8 @@ func (s *Session) handshakeTLS(dialCtx context.Context, raw net.Conn, u *url.URL
 	}
 
 	cfg := &utls.Config{
+		MinVersion:         s.profile.TLS.MinVersion,
+		MaxVersion:         s.profile.TLS.MaxVersion,
 		ServerName:         u.Hostname(),
 		InsecureSkipVerify: s.opts.InsecureSkipVerify,
 		RootCAs:            s.roots,

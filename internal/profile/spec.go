@@ -49,6 +49,12 @@ func BuildSpec(p *Profile) (*utls.ClientHelloSpec, error) {
 	if err := applyOverrides(spec, &p.TLS); err != nil {
 		return nil, fmt.Errorf("profile %q: %w", p.Name, err)
 	}
+	if p.TLS.MinVersion != 0 {
+		spec.TLSVersMin = p.TLS.MinVersion
+	}
+	if p.TLS.MaxVersion != 0 {
+		spec.TLSVersMax = p.TLS.MaxVersion
+	}
 
 	// Shuffle by default: every current Chrome does.
 	if p.TLS.PermuteExtensions == nil || *p.TLS.PermuteExtensions {
@@ -105,6 +111,14 @@ func specFromDeclared(t *TLSSpec) (*utls.ClientHelloSpec, error) {
 	exts, err := buildExtensions(t.Extensions)
 	if err != nil {
 		return nil, err
+	}
+	for i, ext := range exts {
+		if g, ok := ext.(*utls.GenericExtension); ok && g.Id == TrustAnchorsID {
+			exts[i], err = buildTrustAnchors(t.TrustAnchors)
+			if err != nil || len(t.TrustAnchors) == 0 {
+				return nil, fmt.Errorf("trust_anchors extension requires a valid list")
+			}
+		}
 	}
 	comp := append([]uint8(nil), t.CompressionMethods...)
 	if len(comp) == 0 {

@@ -131,6 +131,7 @@ const TrustAnchorsPerProcess = "per_process"
 // a copy whose order is drawn once, here, for every connection the session
 // makes. The browser drew it once per process; a session is that process.
 func (p *Profile) ForSession() *Profile {
+	p = p.withDynamicHints()
 	if p.TLS.TrustAnchorsOrder != TrustAnchorsPerProcess || len(p.TLS.TrustAnchors) < 2 {
 		return p
 	}

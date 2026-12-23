@@ -1,4 +1,4 @@
-# FormatVersion 0.41.0
+# FormatVersion 0.42.4
 .based_on string
 .client_hints.fetch_order[].key string
 .client_hints.fetch_order[].value string
@@ -100,6 +100,7 @@
 .tls.cipher_suites[] uint16
 .tls.client_hello_spec jsontext.Value (own decoding)
 .tls.compression_methods[] uint8
+.tls.ech_mode string
 .tls.extensions[].algorithms[] uint16
 .tls.extensions[].alpn[] string
 .tls.extensions[].always bool
@@ -109,6 +110,8 @@
 .tls.extensions[].modes[] uint8
 .tls.extensions[].type string
 .tls.extensions[].versions[] uint16
+.tls.max_version uint16
+.tls.min_version uint16
 .tls.permute_extensions bool
 .tls.raw_client_hello string
 .tls.resume_omits_session_ticket bool

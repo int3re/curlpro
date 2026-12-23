@@ -23,4 +23,5 @@ package profile
 // Raise it to the coming release when a profile field is added, or a value
 // an older library refuses. TestTheProfileFormatIsDeclared fails when the
 // fields change, so the question is asked at least for those.
-const FormatVersion = "0.41.0"
+// 0.42.4 adds explicit TLS version bounds, ECH policy and dynamic hint values.
+const FormatVersion = "0.42.4"

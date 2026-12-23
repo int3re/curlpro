@@ -1234,6 +1234,9 @@ func New(p *profile.Profile, opts Options) (*Session, error) {
 		offersH2:   offersH2(helloSpec),
 		blinkMap:   blinkMapFor(p),
 	}
+	if p.TLS.ECHMode != "" {
+		s.echCapable = (p.TLS.ECHMode == "attempt" || p.TLS.ECHMode == "hard") && sendsECH(helloSpec)
+	}
 	s.buildTemplates()
 	if opts.Resume {
 		// Thirty-two hosts is generous for one identity and small enough that

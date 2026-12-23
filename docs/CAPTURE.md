@@ -1,5 +1,7 @@
 # Capturing a reference fingerprint
 
+For Windows and BrowserAutomationStudio, see the [Russian guide to capturing and importing a curlPro preset](BAS-PRESET.ru.md).
+
 The recipe for "a new Chrome came out, a profile is needed". The commands were
 checked on Windows/Git Bash.
 

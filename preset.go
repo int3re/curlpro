@@ -55,7 +55,8 @@ func presetError(reason string) error {
 	return client.AsConfigError(fmt.Errorf("browser preset: %s", reason))
 }
 
-// ImportPreset accepts a curlPro profile or the {profile, notes} export.
+// ImportPreset accepts a curlPro profile, a Fundata section 05 JSON export,
+// or the {profile, notes} envelope.
 // A based_on parent must already be loaded. Resolution and validation are
 // offline and never add or replace an entry in Profiles, including on failure.
 // Keep request credentials out of exports. Empty header slots are supported.
@@ -82,9 +83,22 @@ func ImportPreset(data []byte) (*Preset, error) {
 			return nil, presetError("expected a profile object and optional notes")
 		}
 		data = raw
+		obj = make(map[string]json.RawMessage)
+		if err := json.Unmarshal(raw, &obj); err != nil {
+			return nil, presetError("invalid profile object")
+		}
 	}
 	// Never echo untrusted input or captured values to a caller's log.
-	spec, err := registry.ResolveInline(data)
+	var spec *profile.Profile
+	var err error
+	if _, ok := obj["httpversion"]; ok {
+		spec, err = profile.FromFundata(data)
+		if err != nil {
+			return nil, presetError(err.Error())
+		}
+	} else {
+		spec, err = registry.ResolveInline(data)
+	}
 	if err != nil {
 		return nil, presetError("invalid profile, unsupported fields or unavailable based_on parent")
 	}
