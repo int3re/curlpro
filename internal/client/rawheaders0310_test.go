@@ -428,6 +428,11 @@ func startH2Answer(t *testing.T, act func(fr *http2.Framer, f *http2.MetaHeaders
 						}
 					case *http2.MetaHeadersFrame:
 						if act(fr, f) {
+							// Drain the client's pending SETTINGS ACK before closing.
+							// Windows may reset a socket with unread data and discard
+							// the GOAWAY we just wrote, testing a reset instead.
+							_ = conn.SetReadDeadline(time.Now().Add(time.Second))
+							_, _ = io.Copy(io.Discard, conn)
 							return
 						}
 					}

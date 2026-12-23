@@ -26,8 +26,8 @@ func TestFundataPresetLoopback(t *testing.T) {
 		t.Run(fmt.Sprint(version), func(t *testing.T) {
 			hellos := make(chan *tls.ClientHelloInfo, 4)
 			server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.Header().Set("Accept-CH", "dpr")
-				fmt.Fprint(w, r.Header.Get("Dpr"))
+				w.Header().Set("Accept-CH", "dpr, rtt, downlink, ect")
+				fmt.Fprintf(w, "%s/%s/%s/%s", r.Header.Get("Dpr"), r.Header.Get("Rtt"), r.Header.Get("Downlink"), r.Header.Get("Ect"))
 			}))
 			server.TLS = &tls.Config{MinVersion: version, MaxVersion: version, GetConfigForClient: func(h *tls.ClientHelloInfo) (*tls.Config, error) {
 				select {
@@ -47,6 +47,7 @@ func TestFundataPresetLoopback(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			p = p.ForClient()
 			opts := cp.DefaultOptions()
 			opts.CACert = cert
 			opts.TrustEnv = false
@@ -57,14 +58,22 @@ func TestFundataPresetLoopback(t *testing.T) {
 			}
 			defer s.Close()
 			var drawn string
-			for i := range 3 {
+			for i := range 4 {
+				if i == 2 {
+					s.Close()
+					s, err = p.NewSession(opts)
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer s.Close()
+				}
 				resp, err := s.Do(&cp.Request{Method: "GET", URL: server.URL})
 				if err != nil {
 					t.Fatal(err)
 				}
 				body := string(resp.Body)
-				if i > 0 {
-					if !slices.Contains([]string{"1", "1.25", "1.5", "2"}, body) {
+				if i%2 == 1 {
+					if !slices.Contains([]string{"1/75/5/4g", "1.25/75/5/4g", "1.5/75/5/4g", "2/75/5/4g"}, body) {
 						t.Fatalf("unresolved hint %q", body)
 					}
 					if drawn != "" && drawn != body {

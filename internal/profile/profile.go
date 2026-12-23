@@ -199,6 +199,11 @@ func (p *Profile) HintValue(key string, dev Device, fetch bool) string {
 // hintValue picks the value for a name in the hints template; fetch says a
 // page makes the request rather than the browser process.
 func (p *Profile) hintValue(key string, dev Device, base []HeaderPair, fetch bool) string {
+	if p.ClientHints.ExactValues != nil && *p.ClientHints.ExactValues {
+		if v, ok := p.ClientHints.Values[strings.ToLower(key)]; ok {
+			return v
+		}
+	}
 	switch l := strings.ToLower(key); l {
 	case "viewport-width", "sec-ch-viewport-width", "sec-ch-viewport-height":
 		if v := p.viewportHint(l, dev, fetch); v != "" {
@@ -976,9 +981,11 @@ func (p *Profile) UserAgentFor(dev Device) string {
 // same sequence, so it is captured by measurement and stored whole rather than
 // assembled from positions.
 type ClientHintsSpec struct {
-	Values     map[string]string `json:"values,omitempty"`
-	Order      []HeaderPair      `json:"order,omitempty"`
-	FetchOrder []HeaderPair      `json:"fetch_order,omitempty"`
+	// ExactValues preserves explicitly imported values, including network hints.
+	ExactValues *bool             `json:"exact_values,omitempty"`
+	Values      map[string]string `json:"values,omitempty"`
+	Order       []HeaderPair      `json:"order,omitempty"`
+	FetchOrder  []HeaderPair      `json:"fetch_order,omitempty"`
 }
 
 // Enabled reports whether the profile describes any hints.
@@ -1582,6 +1589,9 @@ func merge(dst, src *Profile) {
 	}
 	if src.ClientHints.Values != nil {
 		dst.ClientHints.Values = src.ClientHints.Values
+	}
+	if src.ClientHints.ExactValues != nil {
+		dst.ClientHints.ExactValues = src.ClientHints.ExactValues
 	}
 	if src.ClientHints.Order != nil {
 		dst.ClientHints.Order = src.ClientHints.Order

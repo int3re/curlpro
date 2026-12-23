@@ -319,6 +319,9 @@ func (s *Session) noiseNetworkHints(built []headerKV, u *url.URL, renderer bool)
 	if u == nil {
 		return
 	}
+	if s.profile.ClientHints.ExactValues != nil && *s.profile.ClientHints.ExactValues {
+		return
+	}
 	for i := range built {
 		if l := strings.ToLower(built[i].Key); l == "rtt" || l == "downlink" {
 			built[i].Value = s.networkHint(l, built[i].Value, u.Hostname(), renderer)

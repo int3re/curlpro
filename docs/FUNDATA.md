@@ -24,4 +24,6 @@ The current sampler chooses memory from 2, 4 and 8 GiB, DPR from 1, 1.25, 1.5 an
 
 Hints continue to follow the core's Accept-CH and Permissions-Policy handling. The import does not force high-entropy hints onto every request.
 
+Fundata imports set `client_hints.exact_values` so explicit hint values take precedence over device defaults and are not changed by Chromium network rounding. This applies both to fixed values and to sampled placeholders.
+
 In Go, call `bound := preset.ForClient()` once for a logical client if it replaces its transport sessions. Then open sessions through `bound.NewSession(options)`. BAS does this automatically when importing, so connection resets and changes to timeouts keep the chosen hints. A new import creates a fresh draw.

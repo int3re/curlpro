@@ -1,5 +1,6 @@
 # FormatVersion 0.42.4
 .based_on string
+.client_hints.exact_values bool
 .client_hints.fetch_order[].key string
 .client_hints.fetch_order[].value string
 .client_hints.fetch_order[].value_by_method{} string

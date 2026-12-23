@@ -58,6 +58,9 @@
   },
   "client_hints": [
     "DPR: #random-dpr#",
+    "rtt: 75",
+    "downlink: 5",
+    "ect: 4g",
     "sec-ch-ua-model: \"\""
   ]
 }

@@ -116,6 +116,8 @@ func FromFundata(data []byte) (*Profile, error) {
 		return nil, fundataError("Connection")
 	}
 	p.ClientHints.Values = hints
+	p.ClientHints.ExactValues = new(bool)
+	*p.ClientHints.ExactValues = true
 	for _, h := range p.Headers.Order {
 		p.ClientHints.Order = append(p.ClientHints.Order, HeaderPair{Key: h.Key})
 	}
