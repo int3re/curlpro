@@ -24,7 +24,7 @@ jobs:
         include:
           - os: ubuntu-latest
             lib: libcurlpro.so
-          - os: macos-15
+          - os: macos-26
             lib: libcurlpro.dylib
           - os: windows-latest
             lib: curlpro.dll
