@@ -857,7 +857,7 @@ func (hs *serverHandshakeStateTLS13) sendServerCertificate() error {
 	certVerifyMsg.hasSignatureAlgorithm = true
 	certVerifyMsg.signatureAlgorithm = hs.sigAlg
 
-	sigType, sigHash, err := typeAndHashFromSignatureScheme(hs.sigAlg)
+	sigType, sigHash, err := tls13TypeAndHash(hs.sigAlg)
 	if err != nil {
 		return c.sendAlert(alertInternalError)
 	}

@@ -10,6 +10,7 @@ import (
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/mlkem"
 	"crypto/rsa"
 	"crypto/subtle"
@@ -1150,21 +1151,10 @@ func (c *Conn) verifyServerCertificate(certificates [][]byte) error {
 			opts := x509.VerifyOptions{
 				Roots:       c.config.RootCAs,
 				CurrentTime: c.config.time(),
-				// DNSName:       c.serverName, // [uTLS]
+				// Verify the outer public name before trusting retry configs.
+				DNSName:       c.serverName,
 				Intermediates: x509.NewCertPool(),
 			}
-
-			// [UTLS SECTION START]
-			if c.config.InsecureSkipTimeVerify {
-				opts.CurrentTime = certs[0].NotAfter
-			}
-
-			if len(c.config.InsecureServerNameToVerify) == 0 {
-				opts.DNSName = c.config.ServerName
-			} else if c.config.InsecureServerNameToVerify != "*" {
-				opts.DNSName = c.config.InsecureServerNameToVerify
-			}
-			// [UTLS SECTION END]
 
 			for _, cert := range certs[1:] {
 				opts.Intermediates.AddCert(cert)
@@ -1218,6 +1208,11 @@ func (c *Conn) verifyServerCertificate(certificates [][]byte) error {
 	}
 
 	switch certs[0].PublicKey.(type) {
+	case *mldsa.PublicKey:
+		if c.vers != VersionTLS13 {
+			c.sendAlert(alertUnsupportedCertificate)
+			return errors.New("tls: ML-DSA certificates require TLS 1.3")
+		}
 	case *rsa.PublicKey, *ecdsa.PublicKey, ed25519.PublicKey:
 		break
 	default:

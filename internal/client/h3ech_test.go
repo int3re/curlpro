@@ -2,12 +2,27 @@ package client
 
 import (
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	utls "github.com/curlpro/curlpro/third_party/utls"
 )
+
+func TestHTTP3HardECHRequiresConfig(t *testing.T) {
+	p := *auditProfile(t, "chrome-155-windows")
+	p.TLS.ECHMode = "hard"
+	s, err := New(&p, Options{DNS: "off", Timeout: 3 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	_, err = s.Do(&Request{Method: "GET", URL: "https://127.0.0.1:443/", Protocol: ProtoH3})
+	if err == nil || !strings.Contains(err.Error(), "ECH is required") {
+		t.Fatalf("HTTP/3 without mandatory ECH configuration: %v", err)
+	}
+}
 
 // HTTP/3 carries ECH as TCP does: an origin that publishes a configuration
 // gets an encrypted QUIC ClientHello with BoringSSL's inner hello — the QUIC

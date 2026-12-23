@@ -10,6 +10,7 @@ import (
 	"crypto"
 	"crypto/ecdh"
 	"crypto/hmac"
+	"crypto/mldsa"
 	"crypto/mlkem"
 	"crypto/rsa"
 	"crypto/subtle"
@@ -850,11 +851,19 @@ func (hs *clientHandshakeStateTLS13) readServerCertificate() error {
 	}
 
 	// See RFC 8446, Section 4.4.3.
-	if !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, supportedSignatureAlgorithms()) {
+	scheme := certVerify.signatureAlgorithm
+	if pub, ok := c.peerCertificates[0].PublicKey.(*mldsa.PublicKey); ok {
+		// Custom profiles can offer a strict subset of the parameter sets.
+		// Check the actual offer and key before verifying the signature.
+		if scheme == 0 || scheme != mlDSAScheme(pub) || !isSupportedSignatureAlgorithm(scheme, hs.hello.supportedSignatureAlgorithms) {
+			c.sendAlert(alertIllegalParameter)
+			return errors.New("tls: invalid ML-DSA signature scheme for certificate or ClientHello")
+		}
+	} else if !isSupportedSignatureAlgorithm(scheme, supportedSignatureAlgorithms()) {
 		c.sendAlert(alertIllegalParameter)
 		return errors.New("tls: certificate used with invalid signature algorithm")
 	}
-	sigType, sigHash, err := typeAndHashFromSignatureScheme(certVerify.signatureAlgorithm)
+	sigType, sigHash, err := tls13TypeAndHash(scheme)
 	if err != nil {
 		return c.sendAlert(alertInternalError)
 	}
@@ -975,7 +984,7 @@ func (hs *clientHandshakeStateTLS13) sendClientCertificate() error {
 		return err
 	}
 
-	sigType, sigHash, err := typeAndHashFromSignatureScheme(certVerifyMsg.signatureAlgorithm)
+	sigType, sigHash, err := tls13TypeAndHash(certVerifyMsg.signatureAlgorithm)
 	if err != nil {
 		return c.sendAlert(alertInternalError)
 	}

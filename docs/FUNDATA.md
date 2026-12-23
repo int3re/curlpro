@@ -14,6 +14,10 @@ The historical `tls_no_session_tiket_reuse` spelling and the corrected `tls_no_s
 
 ECH supports `off`/`false`, `grease`, `attempt`/`true` and `hard`. Attempt mode uses the existing DNS ECH configuration lookup and fallback. Hard mode fails when no usable configuration exists or a rejected attempt has no replacement, and does not retry without ECH. GREASE mode sends the GREASE extension without attempting a real ECH handshake. TLS 1.3 is required for these ECH modes.
 
+From 0.42.5, TLS 1.3 supports ML-DSA-44, ML-DSA-65 and ML-DSA-87 for server authentication and mutual TLS. Include the required schemes in `sig_hash_algs` as `mldsa44,mldsa65,mldsa87`. Configure a private trust root through `CACert` when needed. For mutual TLS, supply a PEM certificate chain and its matching PKCS#8 private key in separate local files. Keep the key out of the preset. The server must request client authentication and offer the corresponding signature scheme.
+
+Use the DNS name of the origin with a resolver that publishes its HTTPS record. The DoH resolver's own HTTPS connection bootstraps separately. A direct IP, pinned address or proxy cannot supply the origin's ECH configuration here. Check `Conn.ECH` for actual ECH acceptance and `Conn.Verified` for certificate verification. A successful request in attempt mode alone does not establish ECH acceptance.
+
 Supported settings do not imply that every remote server implements every offered algorithm. Certificate verification remains governed by client options. JA4 and HTTP/2 hashes in the export are source metadata, not client settings or a promise of hash equality. HTTP/3 configuration cannot be inferred from an HTTP/2 export. Use a separately measured HTTP/3 profile when required.
 
 ## Dynamic Client Hints

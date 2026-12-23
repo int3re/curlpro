@@ -103,6 +103,11 @@ func buildH3Transport(p *profile.Profile, opts Options, udp *udpTransports,
 		return nil, capabilityErr("profile %q has no http3 section, so it cannot speak HTTP/3", p.Name)
 	}
 
+	requireECH := p.TLS.ECHMode == "hard"
+	if requireECH && (dial != nil || echFor == nil) {
+		return nil, configErr("required ECH is unavailable on this HTTP/3 route")
+	}
+
 	// Settings 0x06 and 0x33 are set through transport fields rather than
 	// directly — that is how upstream works, and going around it means diverging.
 	var maxFieldSection uint64
@@ -203,9 +208,14 @@ func buildH3Transport(p *profile.Profile, opts Options, udp *udpTransports,
 					cfg.ECHInner = style
 				}
 			}
+			if requireECH && len(cfg.EncryptedClientHelloConfigList) == 0 {
+				udpConn.Close()
+				return nil, configErr("ECH is required but no HTTP/3 ECH configuration is available")
+			}
 			conn, err := ut.DialEarly(ctx, ua, cfg, qcfg)
 			var rej *utls.ECHRejectionError
-			if err != nil && cfg.EncryptedClientHelloConfigList != nil && errors.As(err, &rej) {
+			if err != nil && cfg.EncryptedClientHelloConfigList != nil && errors.As(err, &rej) &&
+				(!requireECH || len(rej.RetryConfigList) > 0) {
 				// As on TCP (tls_stream_attempt.cc): once more, with the retry
 				// configurations or without ECH. A fresh spec: the first one
 				// was consumed by the attempt.
@@ -221,7 +231,7 @@ func buildH3Transport(p *profile.Profile, opts Options, udp *udpTransports,
 			}
 			var hsTimeout *quic.HandshakeTimeoutError
 			var idle *quic.IdleTimeoutError
-			if err != nil && cfg.EncryptedClientHelloConfigList != nil && ctx.Err() == nil &&
+			if !requireECH && err != nil && cfg.EncryptedClientHelloConfigList != nil && ctx.Err() == nil &&
 				(errors.As(err, &hsTimeout) || errors.As(err, &idle)) {
 				// A handshake with ECH that heard nothing back: the network may
 				// drop ECH (Russia's does, to Cloudflare's public name) or UDP

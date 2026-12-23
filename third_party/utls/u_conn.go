@@ -592,7 +592,9 @@ func (uconn *UConn) MarshalClientHello() error {
 		ech.innerHello = inner
 		uconn.echMovePSKInner(inner) // [curlPro]
 
-		uconn.computeAndUpdateOuterECHExtension(inner, ech, true)
+		if err := uconn.computeAndUpdateOuterECHExtension(inner, ech, true); err != nil {
+			return err
+		}
 
 		uconn.echCtx = ech
 		return nil

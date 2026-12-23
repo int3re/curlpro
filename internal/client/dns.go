@@ -127,6 +127,8 @@ func httpsRecordsFor(p *profile.Profile) bool {
 	switch fam := p.Family(); {
 	case fam == "tor":
 		return false
+	case p.TLS.ECHMode == "attempt" || p.TLS.ECHMode == "hard":
+		return true
 	case profile.Chromium(fam):
 		m := chromeMajor.FindStringSubmatch(ua)
 		n, _ := strconv.Atoi(m1(m))
@@ -197,10 +199,19 @@ func (s *Session) echConfig(ctx context.Context, u *url.URL, ds dialSpec) []byte
 	if !s.echCapable || ds.plain || ds.proxy != "" {
 		return nil
 	}
-	if ech := s.httpsRecord(ctx, u, ds.proxy, dnsRecordWait).ECH(); s.echUsable(ech) {
+	if ech := s.httpsRecord(ctx, u, ds.proxy, s.echLookupWait()).ECH(); s.echUsable(ech) {
 		return ech
 	}
 	return nil
+}
+
+func (s *Session) echLookupWait() time.Duration {
+	// With no fallback we can use the full DNS budget. The caller's
+	// connection deadline still bounds the wait.
+	if s.profile.TLS.ECHMode == "hard" {
+		return 5 * time.Second
+	}
+	return dnsRecordWait
 }
 
 // echHandshakeWait bounds a handshake with real ECH. A network that drops ECH
@@ -316,7 +327,7 @@ func (s *Session) h3ECH(ctx context.Context, addr string) ([]byte, utls.ECHInner
 	if !s.echCapable {
 		return nil, 0
 	}
-	list := s.httpsRecord(ctx, &url.URL{Scheme: "https", Host: addr}, "", dnsRecordWait).ECH()
+	list := s.httpsRecord(ctx, &url.URL{Scheme: "https", Host: addr}, "", s.echLookupWait()).ECH()
 	if !s.echUsable(list) {
 		return nil, 0
 	}
@@ -400,7 +411,13 @@ func pinned(table map[string]string, host string, port int) bool {
 // browser bootstraps its DoH server.
 func (s *Session) dohExchange(ctx context.Context, q []byte) ([]byte, error) {
 	s.dns.dohOnce.Do(func() {
-		s.dns.doh, s.dns.dohErr = New(s.profile, Options{
+		// The resolver itself has no HTTPS record lookup. Bootstrap its
+		// verified TLS connection separately from the origin's ECH policy.
+		resolverProfile := *s.profile
+		if resolverProfile.TLS.ECHMode == "hard" {
+			resolverProfile.TLS.ECHMode = "grease"
+		}
+		s.dns.doh, s.dns.dohErr = New(&resolverProfile, Options{
 			DNS:                "off",
 			InsecureSkipVerify: s.opts.InsecureSkipVerify,
 			CACert:             s.opts.CACert,

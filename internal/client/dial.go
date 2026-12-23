@@ -114,6 +114,10 @@ func (s *Session) dialWith(ctx context.Context, u *url.URL, ds dialSpec, spare f
 	// The protocol was chosen by the server. An empty ALPN means HTTP/1.1 — that
 	// is how browser profiles that do not offer h2 behave.
 	state := uconn.ConnectionState()
+	if s.profile.TLS.ECHMode == "hard" && !state.ECHAccepted {
+		uconn.Close()
+		return nil, inPhase(PhaseTLS, errors.New("required ECH was not accepted"))
+	}
 	verified := !s.opts.InsecureSkipVerify
 	switch proto := state.NegotiatedProtocol; proto {
 	case "h2":

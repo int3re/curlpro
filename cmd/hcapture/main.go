@@ -65,6 +65,7 @@ func main() {
 	timeout := flag.Duration("timeout", 25*time.Second, "how long to wait for requests")
 	out := flag.String("json", "", "file to write the capture to")
 	certs := flag.String("certs", "capture/certs", "directory holding tls.crt and tls.key")
+	tlsOnly := flag.String("tls-version", "", "restrict the test server to TLS 1.2 or 1.3")
 	flag.BoolVar(&origins, "origins", false, "serve the three-origin page: what a page sends to its own origin, its site and another site")
 	flag.BoolVar(&subres, "subres", false, "serve the subresource page: stylesheets, scripts, images, fonts, an iframe, and bursts of parallel fetches to fresh hosts")
 	flag.BoolVar(&cacheMode, "cache", false, "serve the cache page: a first visit, a navigation, a reload, and a shared resource from another site")
@@ -86,6 +87,13 @@ func main() {
 	})
 	flag.StringVar(&permissionsPolicy, "permissions-policy", "", "a Permissions-Policy header on every response, to delegate hints to other origins (ch-ua-model=(self \"https://d.localhost:8443\"))")
 	flag.Parse()
+	if *tlsOnly != "" {
+		serverTLSVersion = map[string]uint16{"1.2": tls.VersionTLS12, "1.3": tls.VersionTLS13}[*tlsOnly]
+		if serverTLSVersion == 0 || *h3 && serverTLSVersion != tls.VersionTLS13 {
+			fmt.Fprintln(os.Stderr, "tls-version must be 1.2 or 1.3; HTTP/3 requires 1.3")
+			os.Exit(1)
+		}
+	}
 	if criticalCH == "" {
 		criticalCH = acceptCH
 	}
@@ -154,6 +162,7 @@ type record struct {
 	// request only.
 	Resumed     bool   `json:"resumed,omitempty"`
 	ClientHello string `json:"client_hello,omitempty"`
+	TLSVersion  uint16 `json:"tls_version,omitempty"`
 	// Conn numbers the TCP connection the request came on, in accept order,
 	// and At is when it arrived, in milliseconds from the stand's start:
 	// together they show how a browser spends connections and in what order
@@ -741,7 +750,8 @@ var (
 	certFile = "capture/certs/tls.crt"
 	keyFile  = "capture/certs/tls.key"
 	// altSvc is non-empty when QUIC is up: it advertises HTTP/3 support.
-	altSvc string
+	altSvc           string
+	serverTLSVersion uint16
 )
 
 func serverTLSConfig(next []string) (*tls.Config, error) {
@@ -749,7 +759,15 @@ func serverTLSConfig(next []string) (*tls.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &tls.Config{Certificates: []tls.Certificate{cert}, NextProtos: next}, nil
+	return &tls.Config{Certificates: []tls.Certificate{cert}, NextProtos: next,
+		MinVersion: serverTLSVersion, MaxVersion: serverTLSVersion}, nil
+}
+
+func negotiatedTLSVersion(c net.Conn) uint16 {
+	if t, ok := c.(*tls.Conn); ok {
+		return t.ConnectionState().Version
+	}
+	return 0
 }
 
 func (s *srv) listenTCP(addr string, wg *sync.WaitGroup) error {
@@ -823,7 +841,7 @@ func (s *srv) serveH1(c net.Conn, resumed bool, hello []byte, connID int) {
 		if len(parts) != 3 {
 			return
 		}
-		r := record{Proto: "http/1.1", Method: parts[0], Path: parts[1], Resumed: resumed, Conn: connID}
+		r := record{Proto: "http/1.1", Method: parts[0], Path: parts[1], Resumed: resumed, Conn: connID, TLSVersion: negotiatedTLSVersion(c)}
 		if n == 0 && len(hello) > 0 {
 			r.ClientHello = base64.StdEncoding.EncodeToString(hello)
 		}
@@ -974,7 +992,7 @@ func (s *srv) serveH2(c net.Conn, resumed bool, hello []byte, connID int) {
 			_ = fr.WritePing(true, f.Data)
 		case *http2.MetaHeadersFrame:
 			r := record{Proto: "h2", Resumed: resumed, Conn: connID, HPACK: hpackwire.Reps(tap.Take(f.StreamID)),
-				H2Stream: f.StreamID}
+				H2Stream: f.StreamID, TLSVersion: negotiatedTLSVersion(c)}
 			if !opened {
 				opened, r.H2Opening = true, opening
 			}

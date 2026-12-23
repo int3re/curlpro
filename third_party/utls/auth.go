@@ -10,6 +10,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"errors"
 	"fmt"
@@ -21,6 +22,12 @@ import (
 // (if required) handshake contents.
 func verifyHandshakeSignature(sigType uint8, pubkey crypto.PublicKey, hashFunc crypto.Hash, signed, sig []byte) error {
 	switch sigType {
+	case signatureMLDSA:
+		pub, ok := pubkey.(*mldsa.PublicKey)
+		if !ok {
+			return fmt.Errorf("expected an ML-DSA public key, got %T", pubkey)
+		}
+		return mldsa.Verify(pub, signed, sig, nil)
 	case signatureECDSA:
 		pubKey, ok := pubkey.(*ecdsa.PublicKey)
 		if !ok {
@@ -91,6 +98,27 @@ func signedMessage(sigHash crypto.Hash, context string, transcript hash.Hash) []
 	io.WriteString(h, context)
 	h.Write(transcript.Sum(nil))
 	return h.Sum(nil)
+}
+
+func mlDSAScheme(pub *mldsa.PublicKey) SignatureScheme {
+	switch pub.Parameters() {
+	case mldsa.MLDSA44():
+		return MLDSA44
+	case mldsa.MLDSA65():
+		return MLDSA65
+	case mldsa.MLDSA87():
+		return MLDSA87
+	}
+	return 0
+}
+
+// Keep ML-DSA out of the TLS 1.2 signature selection and pre-hashing paths.
+func tls13TypeAndHash(scheme SignatureScheme) (uint8, crypto.Hash, error) {
+	switch scheme {
+	case MLDSA44, MLDSA65, MLDSA87:
+		return signatureMLDSA, directSigning, nil
+	}
+	return typeAndHashFromSignatureScheme(scheme)
 }
 
 // typeAndHashFromSignatureScheme returns the corresponding signature type and
@@ -178,6 +206,10 @@ func signatureSchemesForCertificate(version uint16, cert *Certificate) []Signatu
 
 	var sigAlgs []SignatureScheme
 	switch pub := priv.Public().(type) {
+	case *mldsa.PublicKey:
+		if scheme := mlDSAScheme(pub); version == VersionTLS13 && scheme != 0 {
+			sigAlgs = []SignatureScheme{scheme}
+		}
 	case *ecdsa.PublicKey:
 		if version != VersionTLS13 {
 			// In TLS 1.2 and earlier, ECDSA algorithms are not

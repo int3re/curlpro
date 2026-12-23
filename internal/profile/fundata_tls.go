@@ -115,7 +115,9 @@ func (f FundataTLS) build(httpVersion string) (TLSSpec, error) {
 	for k, v := range dicttls.DictSignatureSchemeNameIndexed {
 		sigTable[k] = v
 	}
-	sigTable["mldsa44"], sigTable["mldsa65"], sigTable["mldsa87"] = 0x904, 0x905, 0x906
+	sigTable["mldsa44"] = uint16(utls.MLDSA44)
+	sigTable["mldsa65"] = uint16(utls.MLDSA65)
+	sigTable["mldsa87"] = uint16(utls.MLDSA87)
 	sigs, err := namedNumbers(f.Signatures, "sig_hash_algs", sigTable, nil)
 	if err != nil {
 		return t, err
