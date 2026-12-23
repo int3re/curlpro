@@ -84,6 +84,13 @@ func newTestZone(t *testing.T) *testZone {
 	return z
 }
 
+// The UDP and TCP readers are already live when the test publishes a record.
+func (z *testZone) setHTTPS(name string, alpn []string, ech []byte) {
+	z.mu.Lock()
+	defer z.mu.Unlock()
+	z.https[name], z.ech[name] = alpn, ech
+}
+
 func (z *testZone) answer(msg []byte) []byte {
 	z.queries.Add(1)
 	var p dnsmessage.Parser
@@ -149,7 +156,7 @@ func TestAnHTTPSRecordNamingH3GoesStraightToHTTP3(t *testing.T) {
 	st := startH3Stand(t)
 	_, port, _ := net.SplitHostPort(st.addr)
 	z := newTestZone(t)
-	z.https["_"+port+"._https.h3site.test."] = []string{"h3", "h2"}
+	z.setHTTPS("_"+port+"._https.h3site.test.", []string{"h3", "h2"}, nil)
 
 	s, err := New(auditProfile(t, "chrome-152-windows"), Options{DNS: z.addr, InsecureSkipVerify: true,
 		DefaultHeaders: true, Timeout: 10 * time.Second})
@@ -173,7 +180,7 @@ func TestAnHTTPSRecordNamingH3GoesStraightToHTTP3(t *testing.T) {
 // there would go around the proxy and name the target to the local resolver.
 func TestNothingIsAskedBehindAProxy(t *testing.T) {
 	z := newTestZone(t)
-	z.https["proxied.test."] = []string{"h3"}
+	z.setHTTPS("proxied.test.", []string{"h3"}, nil)
 	s, err := New(auditProfile(t, "chrome-152-windows"), Options{DNS: z.addr, Proxy: "http://127.0.0.1:1",
 		DefaultHeaders: true, Timeout: 3 * time.Second})
 	if err != nil {
@@ -216,7 +223,7 @@ func TestDNSOverHTTPSResolvesAndAsks(t *testing.T) {
 	}))
 	defer target.Close()
 	_, port, _ := net.SplitHostPort(target.Listener.Addr().String())
-	z.https["_"+port+"._https.dohsite.test."] = []string{"h2"}
+	z.setHTTPS("_"+port+"._https.dohsite.test.", []string{"h2"}, nil)
 
 	s, err := New(auditProfile(t, "chrome-152-windows"), Options{DNS: doh.URL + "/dns-query",
 		InsecureSkipVerify: true, DefaultHeaders: true, Timeout: 10 * time.Second})

@@ -52,7 +52,7 @@ func TestNoUnaskedHTTP3WithAltSvcOff(t *testing.T) {
 	tcp.StartTLS()
 	t.Cleanup(tcp.Close)
 	z := newTestZone(t)
-	z.https["_"+port+"._https.h3site.test."] = []string{"h3", "h2"}
+	z.setHTTPS("_"+port+"._https.h3site.test.", []string{"h3", "h2"}, nil)
 
 	for _, off := range []bool{false, true} {
 		before := datagrams.Load()

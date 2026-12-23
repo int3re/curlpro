@@ -134,7 +134,7 @@ func TestECHInnerIsChromes(t *testing.T) {
 	srv := startECHServer(t, cfg, key)
 	z := newTestZone(t)
 	q := "_" + srv.port + "._https.echsite.test."
-	z.https[q], z.ech[q] = []string{"h2"}, echList(cfg)
+	z.setHTTPS(q, []string{"h2"}, echList(cfg))
 
 	s := echSession(t, "chrome-155-windows", z, srv)
 	resp, err := s.Do(&Request{Method: "GET", URL: "https://echsite.test:" + srv.port + "/"})
@@ -192,7 +192,7 @@ func TestECHInnerOfAPaddedHello(t *testing.T) {
 	srv := startECHServer(t, cfg, key)
 	z := newTestZone(t)
 	q := "_" + srv.port + "._https.echsite.test."
-	z.https[q], z.ech[q] = []string{"h2"}, echList(cfg)
+	z.setHTTPS(q, []string{"h2"}, echList(cfg))
 
 	for i := 0; i < 12; i++ {
 		s := echSession(t, "chrome-120-windows", z, srv)
@@ -228,7 +228,7 @@ func TestECHRetryConfigsAreTakenOnce(t *testing.T) {
 	stale, _ := echConfigFor(t, 8, "public.echsite.test")
 	z := newTestZone(t)
 	q := "_" + srv.port + "._https.echsite.test."
-	z.https[q], z.ech[q] = []string{"h2"}, echList(stale)
+	z.setHTTPS(q, []string{"h2"}, echList(stale))
 
 	s := echSession(t, "chrome-155-windows", z, srv)
 	resp, err := s.Do(&Request{Method: "GET", URL: "https://echsite.test:" + srv.port + "/"})
@@ -260,7 +260,7 @@ func TestFirefoxECHInnerIsNSSs(t *testing.T) {
 	srv := startECHServer(t, cfg, key)
 	z := newTestZone(t)
 	q := "_" + srv.port + "._https.echsite.test."
-	z.https[q], z.ech[q] = []string{"h2"}, echList(cfg)
+	z.setHTTPS(q, []string{"h2"}, echList(cfg))
 
 	s := echSession(t, "firefox-159-windows", z, srv)
 	resp, err := s.Do(&Request{Method: "GET", URL: "https://echsite.test:" + srv.port + "/"})
@@ -367,7 +367,7 @@ func droppedECHSession(t *testing.T, hold bool) (*Session, *echServer, *dpiProxy
 	dpi := startDPI(t, srv.addr, "public.echsite.test", hold)
 	z := newTestZone(t)
 	q := "_" + dpi.port + "._https.echsite.test."
-	z.https[q], z.ech[q] = []string{"h2"}, echList(cfg)
+	z.setHTTPS(q, []string{"h2"}, echList(cfg))
 	return echSession(t, "chrome-155-windows", z, srv), srv, dpi
 }
 
@@ -445,7 +445,7 @@ func TestASecondECHConnectionResumesInside(t *testing.T) {
 	srv := startECHServer(t, cfg, key)
 	z := newTestZone(t)
 	q := "_" + srv.port + "._https.echsite.test."
-	z.https[q], z.ech[q] = []string{"h2"}, echList(cfg)
+	z.setHTTPS(q, []string{"h2"}, echList(cfg))
 
 	s, err := New(auditProfile(t, "chrome-155-windows"), Options{DNS: z.addr, CACert: srv.caFile,
 		DefaultHeaders: true, Timeout: 10 * time.Second, Resume: true})

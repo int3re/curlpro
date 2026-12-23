@@ -43,7 +43,7 @@ func TestHTTP3CarriesECH(t *testing.T) {
 	_, port, _ := net.SplitHostPort(st.addr)
 	z := newTestZone(t)
 	q := "_" + port + "._https.h3ech.test."
-	z.https[q], z.ech[q] = []string{"h3", "h2"}, echList(cfg)
+	z.setHTTPS(q, []string{"h3", "h2"}, echList(cfg))
 
 	s, err := New(auditProfile(t, "chrome-155-windows"), Options{DNS: z.addr, InsecureSkipVerify: true,
 		DefaultHeaders: true, Timeout: 10 * time.Second})
@@ -100,7 +100,7 @@ func TestAnECHOriginGoesToHTTP3(t *testing.T) {
 	_, port, _ := net.SplitHostPort(st.addr)
 	z := newTestZone(t)
 	q := "_" + port + "._https.h3ech.test."
-	z.https[q], z.ech[q] = []string{"h3", "h2"}, echList(cfg)
+	z.setHTTPS(q, []string{"h3", "h2"}, echList(cfg))
 	s, err := New(auditProfile(t, "chrome-155-windows"), Options{DNS: z.addr, InsecureSkipVerify: true,
 		DefaultHeaders: true, Timeout: 10 * time.Second})
 	if err != nil {
@@ -190,7 +190,7 @@ func TestASilentQUICHandshakeWithECHIsMadeAgainWithout(t *testing.T) {
 	_, port, _ := net.SplitHostPort(relay.LocalAddr().String())
 	z := newTestZone(t)
 	q := "_" + port + "._https.h3ech.test."
-	z.https[q], z.ech[q] = []string{"h3"}, echList(cfg)
+	z.setHTTPS(q, []string{"h3"}, echList(cfg))
 	s, err := New(auditProfile(t, "chrome-155-windows"), Options{DNS: z.addr, InsecureSkipVerify: true,
 		DefaultHeaders: true, Timeout: 20 * time.Second})
 	if err != nil {

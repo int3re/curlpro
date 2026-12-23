@@ -122,10 +122,11 @@ func TestECHWithMLDSA(t *testing.T) {
 			continue
 		}
 		q := "_" + port + "._https." + name + "."
-		z.https[q], z.ech[q] = []string{"h2"}, echList(cfg)
+		published := cfg
 		if name == "retry.test" {
-			z.ech[q] = echList(stale)
+			published = stale
 		}
+		z.setHTTPS(q, []string{"h2"}, echList(published))
 	}
 	doh := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q, _ := io.ReadAll(r.Body)

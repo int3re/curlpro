@@ -149,9 +149,7 @@ func TestPythonHTTP3(t *testing.T) {
 	echKey := utls.EncryptedClientHelloKey{Config: cfg, PrivateKey: key.Bytes(), SendAsRetry: true}
 	zone := newTestZone(t)
 	q := "_" + port + "._https.h3ech.test."
-	zone.mu.Lock()
-	zone.https[q], zone.ech[q] = []string{"h3", "h2"}, echList(cfg)
-	zone.mu.Unlock()
+	zone.setHTTPS(q, []string{"h3", "h2"}, echList(cfg))
 
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Alt-Svc", `h3=":`+port+`"; ma=60`)
