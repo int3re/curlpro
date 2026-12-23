@@ -23,3 +23,5 @@ Supported placeholders in `client_hints` are `#random-memory#`, `#random-dpr#`, 
 The current sampler chooses memory from 2, 4 and 8 GiB, DPR from 1, 1.25, 1.5 and 2, viewport pairs from 1280×720, 1366×768, 1440×900, 1536×864 and 1920×1080. Network tuples are `(4g, 10, 50)`, `(4g, 5, 75)`, `(4g, 2, 100)` and `(3g, 0.75, 300)` for ECT, Mbps and milliseconds. These generated settings describe the HTTP client, not measurements of the host machine.
 
 Hints continue to follow the core's Accept-CH and Permissions-Policy handling. The import does not force high-entropy hints onto every request.
+
+In Go, call `bound := preset.ForClient()` once for a logical client if it replaces its transport sessions. Then open sessions through `bound.NewSession(options)`. BAS does this automatically when importing, so connection resets and changes to timeouts keep the chosen hints. A new import creates a fresh draw.

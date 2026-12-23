@@ -138,7 +138,14 @@ func TestFundataRejectsInvalid(t *testing.T) {
 }
 
 func TestFundataDynamicConcurrentSessions(t *testing.T) {
-	p := fromTestFundata(t, testFundata(t))
+	f := testFundata(t)
+	f.Hints = nil
+	for token, headers := range hintTokens {
+		for _, h := range headers {
+			f.Hints = append(f.Hints, h+": "+token)
+		}
+	}
+	p := fromTestFundata(t, f)
 	before, _ := json.Marshal(p)
 	var wg sync.WaitGroup
 	for range 32 {
@@ -149,6 +156,11 @@ func TestFundataDynamicConcurrentSessions(t *testing.T) {
 			v := c.ClientHints.Values
 			if !slices.Contains([]string{"2", "4", "8"}, v["device-memory"]) || v["device-memory"] != v["sec-ch-device-memory"] || v["dpr"] != v["sec-ch-dpr"] {
 				t.Error(v)
+			}
+			if v["viewport-width"] != v["sec-ch-viewport-width"] || v["viewport-height"] != v["sec-ch-viewport-height"] ||
+				!slices.Contains([]string{"1280x720", "1366x768", "1440x900", "1536x864", "1920x1080"}, v["viewport-width"]+"x"+v["viewport-height"]) ||
+				!slices.Contains([]string{"4g/10/50", "4g/5/75", "4g/2/100", "3g/0.75/300"}, v["ect"]+"/"+v["downlink"]+"/"+v["rtt"]) {
+				t.Error("inconsistent dimensions or network tuple", v)
 			}
 			for _, value := range v {
 				if strings.Contains(value, "#random-") {

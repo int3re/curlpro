@@ -51,6 +51,16 @@ func (p *Preset) NewSession(opts Options) (*Session, error) {
 	return client.New(p.spec, opts)
 }
 
+// ForClient returns a private snapshot with dynamic header hints sampled once.
+// Sessions opened from it retain those values across transport replacement.
+// Call this separately for each logical client, not once for a shared catalog.
+func (p *Preset) ForClient() *Preset {
+	if p == nil || p.spec == nil {
+		return p
+	}
+	return &Preset{spec: p.spec.ForSession()}
+}
+
 func presetError(reason string) error {
 	return client.AsConfigError(fmt.Errorf("browser preset: %s", reason))
 }
