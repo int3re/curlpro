@@ -4,7 +4,6 @@ import (
 	"io"
 	"net"
 	nethttp "net/http"
-	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -14,19 +13,11 @@ import (
 // the way, as it often is — no longer holds the request until the handshake
 // gives up: the TCP job runs beside it, as in Chrome, and carries the request.
 func TestABlockedQUICDoesNotHoldTheRequest(t *testing.T) {
-	srv := httptest.NewUnstartedServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+	srv, hole := startDualProtocolStand(t, nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
 		io.WriteString(w, "ok")
 	}))
-	srv.EnableHTTP2 = true
-	srv.StartTLS()
-	defer srv.Close()
 	_, port, _ := net.SplitHostPort(srv.Listener.Addr().String())
 	// The QUIC side of the same port swallows every datagram.
-	hole, err := net.ListenPacket("udp", "127.0.0.1:"+port)
-	if err != nil {
-		t.Skipf("the UDP side of port %s is taken: %v", port, err)
-	}
-	defer hole.Close()
 	go func() {
 		buf := make([]byte, 2048)
 		for {
@@ -55,13 +46,10 @@ func TestABlockedQUICDoesNotHoldTheRequest(t *testing.T) {
 // When QUIC comes up first it carries the request, and a TCP connection still
 // being made does not: a slow TCP side loses the race.
 func TestQUICWinsTheRaceWhenItIsUpFirst(t *testing.T) {
-	st := startH3Stand(t)
-	_, port, _ := net.SplitHostPort(st.addr)
-	ln, err := net.Listen("tcp", "127.0.0.1:"+port)
-	if err != nil {
-		t.Skipf("the TCP side of port %s is taken: %v", port, err)
-	}
+	udp, ln := listenSamePort(t)
 	defer ln.Close()
+	st := startH3StandOn(t, udp, nil)
+	_, port, _ := net.SplitHostPort(st.addr)
 	go func() {
 		for {
 			c, err := ln.Accept()

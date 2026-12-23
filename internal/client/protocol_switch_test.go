@@ -4,6 +4,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -13,21 +14,30 @@ import (
 	utls "github.com/curlpro/curlpro/third_party/utls"
 )
 
+// Reserve both sides before advertising a single origin. An available TCP
+// port may be reserved for UDP on Windows.
+func startDualProtocolStand(t *testing.T, handler http.Handler) (*httptest.Server, net.PacketConn) {
+	t.Helper()
+	udp, ln := listenSamePort(t)
+	t.Cleanup(func() { udp.Close() })
+	srv := httptest.NewUnstartedServer(handler)
+	srv.Listener.Close()
+	srv.Listener = ln
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	return srv, udp
+}
+
 // Exercise Alt-Svc and per-request overrides on one origin even when the
 // external HTTP/3 services are unreachable. The response names the protocol
 // observed by the server, so a client-side label alone cannot pass the test.
 func TestProtocolSwitchesOnOneOrigin(t *testing.T) {
-	tcp, _ := auditServer(t, true, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	tcp, udp := startDualProtocolStand(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, port, _ := net.SplitHostPort(r.Host)
 		w.Header().Set("Alt-Svc", `h3=":`+port+`"; ma=60`)
 		io.WriteString(w, r.Proto)
 	}))
-	addr := tcp.Listener.Addr().(*net.TCPAddr)
-	udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: addr.IP, Port: addr.Port})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { udp.Close() })
 	cert := tcp.TLS.Certificates[0]
 	h3 := &uhttp3.Server{
 		TLSConfig: &utls.Config{

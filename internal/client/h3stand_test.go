@@ -120,15 +120,21 @@ func startH3Stand(t *testing.T) *h3Stand {
 // tweak first: ECH keys, a hook that sees the hello.
 func startH3StandWith(t *testing.T, tweak func(*utls.Config)) *h3Stand {
 	t.Helper()
+	udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatalf("udp: %v", err)
+	}
+	return startH3StandOn(t, udp, tweak)
+}
+
+func startH3StandOn(t *testing.T, udp net.PacketConn, tweak func(*utls.Config)) *h3Stand {
+	t.Helper()
+	t.Cleanup(func() { udp.Close() })
 	cert, err := utls.LoadX509KeyPair("../../capture/certs/tls.crt", "../../capture/certs/tls.key")
 	if err != nil {
 		t.Skipf("no stand certificate (run scripts/gen-certs.sh): %v", err)
 	}
 
-	udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	if err != nil {
-		t.Fatalf("udp: %v", err)
-	}
 	tlsCfg := &utls.Config{
 		Certificates: []utls.Certificate{cert},
 		NextProtos:   []string{"h3"},
@@ -138,7 +144,6 @@ func startH3StandWith(t *testing.T, tweak func(*utls.Config)) *h3Stand {
 	}
 	ln, err := quic.Listen(udp, tlsCfg, &quic.Config{MaxIdleTimeout: 30 * time.Second})
 	if err != nil {
-		udp.Close()
 		t.Fatalf("quic listen: %v", err)
 	}
 
