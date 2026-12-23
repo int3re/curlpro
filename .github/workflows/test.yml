@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   # Cheap and first: a formatting or an unused-import failure must not wait
@@ -32,7 +33,7 @@ jobs:
           fi
 
       - name: go vet
-        run: go vet ./internal/... ./cmd/...
+        run: go vet . ./internal/... ./cmd/...
 
       - name: test CLI and public Go package
         run: go test ./cmd/... .
@@ -128,7 +129,7 @@ jobs:
         shell: bash
         env:
           CGO_ENABLED: "1"
-        run: go test -race ./internal/...
+        run: go test -race . ./internal/...
 
       # lib/ is the cgo boundary: its tests cover what a panic does on the
       # asynchronous path (it must come back as an error frame, not take the
