@@ -931,6 +931,27 @@ connections, is keyed by the site in the address bar.
 
 ## Profiles as data
 
+The Go API can open a private snapshot of a profile without changing the
+shared registry. Load the base profiles first if the file uses `based_on`.
+Pass a UTF-8 curlPro profile or an export with `profile` and optional `notes`.
+The limit is 1 MiB. A digest such as JA4 alone cannot supply a full profile.
+
+```go
+data, err := os.ReadFile("my-browser.json")
+if err != nil { return err }
+preset, err := curlpro.ImportPreset(data)
+if err != nil { return err }
+session, err := preset.NewSession(curlpro.DefaultOptions())
+if err != nil { return err }
+defer session.Close()
+```
+
+`preset.Name()` and `preset.DeviceNames()` describe the imported snapshot.
+The same preset can open independent sessions. Keep private request headers
+out of files. Empty slots are supported, including an empty Cookie slot.
+Duplicate object keys, unsupported fields and missing base profiles fail
+before any connection is opened.
+
 A profile is JSON with inheritance: a child stores only the differences. Here is the
 **whole** Chrome 110 profile after folding:
 
